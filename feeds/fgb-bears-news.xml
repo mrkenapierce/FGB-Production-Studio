@@ -5,18 +5,48 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 30 Nov 2026 22:46:46 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 01 Dec 2026 11:21:16 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Joe Thuney is the Bears nominee for 2026 Art Rooney Sportsmanship Award</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Joe Thuney is the Bears nominee for 2026 Art Rooney Sportsmanship Award</description>
-      <link>https://sports.yahoo.com/nfl/articles/joe-thuney-bears-nominee-2026-220000927.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-30aa066cf7eecd9e245e</guid>
-      <pubDate>Mon, 30 Nov 2026 22:00:00 GMT</pubDate>
+      <title>The Bear’s Den: Bears prepare for Jacksonville Jaguars</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: The Bear’s Den: Bears prepare for Jacksonville Jaguars</description>
+      <link>https://sports.yahoo.com/nfl/articles/bear-den-bears-prepare-jacksonville-110000122.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-aaf88745f3a9b2921e0e</guid>
+      <pubDate>Tue, 01 Dec 2026 11:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears Get ANOTHER Chicago Stadium Proposal as Lakefront Plan Resurfaces</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Get ANOTHER Chicago Stadium Proposal as Lakefront Plan Resurfaces</description>
+      <link>https://sports.yahoo.com/sports-business/articles/bears-another-chicago-stadium-proposal-105442393.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-fe94ada3d5053cd218ff</guid>
+      <pubDate>Tue, 01 Dec 2026 02:54:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>NFL Week 13 power rankings: 49ers, Bills, Bears on top, but questions remain for everyone</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: NFL Week 13 power rankings: 49ers, Bills, Bears on top, but questions remain for everyone</description>
+      <link>https://www.nytimes.com/athletic/7825374/2026/12/01/nfl-power-rankings-week-13-49ers-bills-bears-questions/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-5b1378826afc959069eb</guid>
+      <pubDate>Tue, 01 Dec 2026 02:29:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+    </item>
+
+    <item>
+      <title>&apos;I wanted to take my shot&apos;: T.J. Edwards redeems himself with crucial late-game tackles to help fuel Bears&apos; Thanksgiving comeback</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: &apos;I wanted to take my shot&apos;: T.J. Edwards redeems himself with crucial late-game tackles to help fuel Bears&apos; Thanksgiving comeback</description>
+      <link>https://www.chicagobears.com/news/i-wanted-to-take-my-shot-t-j-edwards-redeems-himself-with-crucial-late-game-tackles-to-help-fuel-bears-thanksgiving-comeback</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bc52d03241b65d57801c</guid>
+      <pubDate>Tue, 01 Dec 2026 01:35:35 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
 
     <item>
@@ -30,13 +60,13 @@
     </item>
 
     <item>
-      <title>3 Reasons Why the Chicago Bears Won vs. the Lions</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: 3 Reasons Why the Chicago Bears Won vs. the Lions</description>
-      <link>https://sports.yahoo.com/nfl/articles/3-reasons-why-chicago-bears-200000843.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d162ffba80053dae72a7</guid>
-      <pubDate>Mon, 30 Nov 2026 20:00:00 GMT</pubDate>
+      <title>Dan Campbell discusses Lions&apos; struggles in Week 12 game vs. Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from NFL.com: Dan Campbell discusses Lions&apos; struggles in Week 12 game vs. Bears</description>
+      <link>https://www.nfl.com/videos/dan-campbell-discusses-lions-struggles-in-week-12-game-vs-bears</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-984fed857c642c70d4f0</guid>
+      <pubDate>Mon, 30 Nov 2026 14:34:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
     </item>
 
     <item>
@@ -57,36 +87,6 @@
       <pubDate>Mon, 30 Nov 2026 13:05:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Ben Johnson on Bears&apos; Thanksgiving Day win: &apos;It was something else&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Ben Johnson on Bears&apos; Thanksgiving Day win: &apos;It was something else&apos;</description>
-      <link>https://www.nfl.com/videos/ben-johnson-on-bears-thanksgiving-day-win-it-was-something-else</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-e142ada95561d3263049</guid>
-      <pubDate>Mon, 30 Nov 2026 12:24:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>How a Leaking Bears Defense Threatens to Pull the Entire Team Under</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: How a Leaking Bears Defense Threatens to Pull the Entire Team Under</description>
-      <link>https://www.si.com/nfl/bears/onsi/how-a-leaking-bears-defense-threatens-to-pull-the-entire-team-under</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-87aaef436814f46173ca</guid>
-      <pubDate>Mon, 30 Nov 2026 11:01:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Ben Johnson reviews Bears&apos; performance vs. Lions | Press Conference</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Ben Johnson reviews Bears&apos; performance vs. Lions | Press Conference</description>
-      <link>https://www.chicagobears.com/video/ben-johnson-reviews-bears-performance-vs-lions-press-conference</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d155d4a12beab04ca66f</guid>
-      <pubDate>Mon, 30 Nov 2026 10:46:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
   </channel>
 </rss>
