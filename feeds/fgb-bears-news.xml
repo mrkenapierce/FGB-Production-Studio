@@ -5,38 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 01 Dec 2026 11:21:16 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 09:13:40 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>The Bear’s Den: Bears prepare for Jacksonville Jaguars</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: The Bear’s Den: Bears prepare for Jacksonville Jaguars</description>
-      <link>https://sports.yahoo.com/nfl/articles/bear-den-bears-prepare-jacksonville-110000122.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-aaf88745f3a9b2921e0e</guid>
-      <pubDate>Tue, 01 Dec 2026 11:00:00 GMT</pubDate>
+      <title>Chicago Bears Roster Move, Uniform Change, Stadium Update and more</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Roster Move, Uniform Change, Stadium Update and more</description>
+      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-roster-move-uniform-002812243.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-4e0d5d8202a8cdcddd50</guid>
+      <pubDate>Wed, 02 Dec 2026 00:28:12 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Bears Get ANOTHER Chicago Stadium Proposal as Lakefront Plan Resurfaces</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Get ANOTHER Chicago Stadium Proposal as Lakefront Plan Resurfaces</description>
-      <link>https://sports.yahoo.com/sports-business/articles/bears-another-chicago-stadium-proposal-105442393.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-fe94ada3d5053cd218ff</guid>
-      <pubDate>Tue, 01 Dec 2026 02:54:00 GMT</pubDate>
+      <title>Bears waive CB Isaac Yiadom</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears waive CB Isaac Yiadom</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-waive-cb-isaac-yiadom-001212114.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-1c6c1f7e185230eb172c</guid>
+      <pubDate>Wed, 02 Dec 2026 00:12:12 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>NFL Week 13 power rankings: 49ers, Bills, Bears on top, but questions remain for everyone</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: NFL Week 13 power rankings: 49ers, Bills, Bears on top, but questions remain for everyone</description>
-      <link>https://www.nytimes.com/athletic/7825374/2026/12/01/nfl-power-rankings-week-13-49ers-bills-bears-questions/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-5b1378826afc959069eb</guid>
-      <pubDate>Tue, 01 Dec 2026 02:29:00 GMT</pubDate>
+      <title>Bears at No. 4 in Week 13 | &apos;Power Rankings&apos;</title>
+      <description>Football&apos;s Greatest Bears news brief from NFL.com: Bears at No. 4 in Week 13 | &apos;Power Rankings&apos;</description>
+      <link>https://www.nfl.com/videos/bears-at-no-4-in-week-13-power-rankings</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-abeba1eddc3e5dd63adf</guid>
+      <pubDate>Tue, 01 Dec 2026 16:53:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
+    </item>
+
+    <item>
+      <title>Roschon Johnson&apos;s Return to Practice Says Bears&apos; Message Was Heard</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Roschon Johnson&apos;s Return to Practice Says Bears&apos; Message Was Heard</description>
+      <link>https://www.si.com/nfl/bears/onsi/roschon-johnson-s-return-to-practice-says-bears-message-was-heard</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-a959929126f3b6265a86</guid>
+      <pubDate>Tue, 01 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Caleb Williams on Bears Crunch Time: &apos;Just Give Me the Ball&apos;</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Caleb Williams on Bears Crunch Time: &apos;Just Give Me the Ball&apos;</description>
+      <link>https://www.si.com/nfl/bears/onsi/caleb-williams-on-bears-crunch-time-just-give-me-the-ball</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-9e7a53c423c6da2406f8</guid>
+      <pubDate>Tue, 01 Dec 2026 15:45:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
@@ -57,36 +77,6 @@
       <pubDate>Mon, 30 Nov 2026 20:59:11 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Dan Campbell discusses Lions&apos; struggles in Week 12 game vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Dan Campbell discusses Lions&apos; struggles in Week 12 game vs. Bears</description>
-      <link>https://www.nfl.com/videos/dan-campbell-discusses-lions-struggles-in-week-12-game-vs-bears</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-984fed857c642c70d4f0</guid>
-      <pubDate>Mon, 30 Nov 2026 14:34:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Liam Coen strategizes ahead of Week 13 game vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Liam Coen strategizes ahead of Week 13 game vs. Bears</description>
-      <link>https://www.nfl.com/videos/liam-coen-strategizes-ahead-of-week-13-game-vs-bears</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-afb8efaf7a6d07b89df3</guid>
-      <pubDate>Mon, 30 Nov 2026 14:24:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Bears Signing Veteran RB Dameon Pierce: What Does it Mean for Kyle Monangai?</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears Signing Veteran RB Dameon Pierce: What Does it Mean for Kyle Monangai?</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-signing-veteran-rb-dameon-pierce-what-does-it-mean-for-kyle-monangai-01m8pzah8r0k</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-5adee0fd34961c18f15a</guid>
-      <pubDate>Mon, 30 Nov 2026 13:05:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
