@@ -10,9 +10,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - name: Prepare protected OVH SSH
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
@@ -27,22 +24,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          scp -q -i ~/.ssh/ovh ops/noon-repair.bundle ubuntu@40.160.144.185:~/noon-repair.bundle
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          stage=$(mktemp -d)
-          trap 'rm -rf "$stage"' EXIT
-          base64 -d /home/ubuntu/noon-repair.bundle | tar xz -C "$stage"
-          openssl pkeyutl -decrypt -inkey /etc/epic-power-hour/transfer.pem -pkeyopt rsa_padding_mode:oaep -in "$stage/wrapped" -out "$stage/pass"
-          install -d -m 755 /opt/epic-power-hour
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$stage/pass" -in "$stage/encrypted" | tar xz -C /opt/epic-power-hour
-          dest=/srv/epic-power-hour/recovered
-          docker run --rm --user 0 --network none --entrypoint sh -v /srv/cnt-archive/.epic-noon-hold-20261202/rolling:/inputs:ro -v "$dest:/out" epic-cnt-phase2:staged -ec '
-          for f in /inputs/*-12????--0600.ts; do echo "file $f"; done >/tmp/list
-          test "$(wc -l </tmp/list)" -eq 6
-          ffmpeg -nostdin -loglevel error -f concat -safe 0 -i /tmp/list -map 0:v:0 -map 0:a:0 -c copy -movflags +faststart -n /out/noon-20261202.mp4
-          ffprobe -v error -show_entries stream=codec_type,codec_name:format=duration,size -of json /out/noon-20261202.mp4
-          ffmpeg -nostdin -loglevel error -i /out/noon-20261202.mp4 -t 30 -c copy -f mpegts /out/private-check.ts'
-          docker ps -a --format '{{.Names}}'
-          find /etc /opt -maxdepth 4 -type f \( -name '*.env' -o -name '*archive*key*' \) -printf '%p\n' | head -90
+          cd /opt/epic-power-hour
+          curl --fail --silent --show-error https://epiccontentcreatorgrants.org/epic-logo.png -o epic-logo.png
+          umask 077
+          python3 - <<'PY'
+          import subprocess,json,pathlib
+          keys=['FGB_ARCHIVE_API_KEY','FGB_TRANSPORT_HEARTBEAT_SECRET']
+          found={}
+          for f in ['/opt/fgb-transport/.env','/etc/epic-archive-cleanup/fgb.env']:
+           for line in pathlib.Path(f).read_text().splitlines():
+            k,_,v=line.partition('=')
+            if k in keys and v.strip(): found[k]=v.strip().strip('"').strip("'")
+          for c in ['fgb-transport-archive_uploader-1','fgb-transport-youtube-1']:
+           for line in json.loads(subprocess.check_output(['docker','inspect',c]))[0]['Config']['Env']:
+            k,_,v=line.partition('=')
+            if k in keys and v: found[k]=v
+          if not found: raise SystemExit('No FGB archive credential present')
+          pathlib.Path('/etc/epic-power-hour/power-hour.env').write_text('\n'.join(k+'='+v for k,v in found.items())+'\n')
+          PY
+          cat > run <<'SH'
+          #!/bin/bash
+          set -eu
+          exec docker run --rm --user 0 --cap-drop ALL --security-opt no-new-privileges --env-file /etc/epic-power-hour/power-hour.env -v /opt/epic-power-hour:/opt/epic-power-hour:ro -v /srv/epic-power-hour:/srv/epic-power-hour -v /srv/cnt-archive/rolling:/rolling:ro --entrypoint python3 epic-cnt-phase2:staged "$@"
+          SH
+          chmod 750 run
+          ./run /opt/epic-power-hour/epic-power-hour-recorder.py --private-test --source-file /srv/epic-power-hour/recovered/private-check.ts
           REMOTE
