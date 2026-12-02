@@ -26,10 +26,14 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get -qq update >/dev/null
-          apt-get -qq -o Dpkg::Options::=--force-confold install --no-install-recommends ffmpeg python3-pil >/dev/null
           cd /opt/epic-power-hour
+          cat > Containerfile <<'BUILD'
+          FROM epic-cnt-phase2:staged
+          USER root
+          RUN apt-get -qq update && apt-get -qq install --no-install-recommends python3-pil && /usr/bin/python3 -c 'import PIL' && rm -rf /var/lib/apt/lists/*
+          BUILD
+          docker build --pull=false -q -f Containerfile -t epic-noon-runtime:local . >/dev/null
+          sed -i 's@--entrypoint python3 epic-cnt-phase2:staged@--entrypoint /usr/bin/python3 epic-noon-runtime:local@;s@:/rolling:ro@:/srv/cnt-archive/rolling:ro@' run
           cat > daily.py <<'PY'
           import datetime as dt
           import importlib.util
@@ -57,6 +61,12 @@ jobs:
           for file in sorted(out.glob('test-*.ts')):
               process(file,dt.datetime.strptime(file.name[5:13],'%Y%m%d').date().isoformat(),True)
           target = out / (win['segmentId']+'.ts')
+          if day=='2026-12-02' and not target.exists() and not rec.load_state(work/'state'/(target.stem+'.json')).get('confirmed'):
+              source=work/'recovered'/'noon-20261202.mp4'
+              if source.is_file():
+                  part=target.with_suffix('.part')
+                  subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-i',str(source),'-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
+                  part.replace(target)
           if now >= win['windowEnd'] and not target.exists() and not rec.load_state(work/'state'/(target.stem+'.json')).get('confirmed'):
               starts = []
               for file in Path('/srv/cnt-archive/rolling').glob('live-*.ts'):
@@ -86,8 +96,7 @@ jobs:
           After=network-online.target
           [Service]
           Type=oneshot
-          EnvironmentFile=/etc/epic-power-hour/power-hour.env
-          ExecStart=/usr/bin/python3 /opt/epic-power-hour/daily.py
+          ExecStart=/opt/epic-power-hour/run /opt/epic-power-hour/daily.py
           Nice=10
           ProtectSystem=strict
           ProtectHome=true
