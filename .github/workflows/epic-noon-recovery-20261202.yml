@@ -26,12 +26,10 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          printf 'Package audit:\n'
-          dpkg --audit | head -40
-          tail -150 /var/log/apt/term.log | grep -E 'error processing|Errors were encountered|failed to|No space left|unmet dependencies' | tail -15 || true
-          systemctl is-active epic-power-hour.timer
-          docker inspect -f '{{.Name}} {{.State.Status}}' epic-cnt-capture epic-cnt-archive-worker
-          df -h /srv/epic-power-hour
-          systemctl list-timers epic-power-hour.timer --no-pager
-          journalctl -u epic-power-hour.service -n 6 --no-pager -o cat
+          zgrep -h 'half-configured openssh-server' /var/log/dpkg.log* | tail -10 || true
+          grep -B8 'error processing package openssh-server' /var/log/apt/term.log | tail -24 || true
+          systemctl is-active ssh.service || true
+          /usr/sbin/sshd -t 2>&1 | head -4 || true
+          systemctl is-enabled epic-power-hour.timer
+          ls -lh /srv/epic-power-hour/recovered/noon-20261202.mp4
           REMOTE
