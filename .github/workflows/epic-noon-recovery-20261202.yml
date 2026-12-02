@@ -26,29 +26,89 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update >/dev/null
+          apt-get -qq -o Dpkg::Options::=--force-confold install --no-install-recommends ffmpeg python3-pil >/dev/null
           cd /opt/epic-power-hour
-          curl --fail --silent --show-error https://epiccontentcreatorgrants.org/epic-logo.png -o epic-logo.png
-          umask 077
-          python3 - <<'PY'
-          import subprocess,json,pathlib
-          keys=['FGB_ARCHIVE_API_KEY','FGB_TRANSPORT_HEARTBEAT_SECRET']
-          found={}
-          for f in ['/opt/fgb-transport/.env','/etc/epic-archive-cleanup/fgb.env']:
-           for line in pathlib.Path(f).read_text().splitlines():
-            k,_,v=line.partition('=')
-            if k in keys and v.strip(): found[k]=v.strip().strip('"').strip("'")
-          for c in ['fgb-transport-archive_uploader-1','fgb-transport-youtube-1']:
-           for line in json.loads(subprocess.check_output(['docker','inspect',c]))[0]['Config']['Env']:
-            k,_,v=line.partition('=')
-            if k in keys and v: found[k]=v
-          if not found: raise SystemExit('No FGB archive credential present')
-          pathlib.Path('/etc/epic-power-hour/power-hour.env').write_text('\n'.join(k+'='+v for k,v in found.items())+'\n')
+          cat > daily.py <<'PY'
+          import datetime as dt
+          import importlib.util
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location('recorder', '/opt/epic-power-hour/epic-power-hour-recorder.py')
+          rec = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(rec)
+          work = Path('/srv/epic-power-hour')
+          out = work / 'recordings'
+          out.mkdir(exist_ok=True)
+          env = dict(os.environ)
+          api = 'https://epiccontentcreatorgrants.org/api/public/fgbears/archive'
+          now = dt.datetime.now(rec.CHICAGO)
+          day = now.date().isoformat()
+          win = rec.chicago_noon_window(day)
+          def process(file, date, test):
+              result = rec.process_recording(work, api, env, chicago_date=date, segment_id=file.stem, media_path=file, is_test=test, logo_path=Path('/opt/epic-power-hour/epic-logo.png'))
+              print(json.dumps({k:result[k] for k in ('status','videoId','error') if k in result}), flush=True)
+              return result
+          rec.api_post(api, {'action':'power_hour_status','recorder':{'state':'idle','host':'ovh-epic-noon','chicagoDate':day,'diskFreeMb':rec.shutil.disk_usage(work).free//1048576,'retainedFiles':len(list(out.glob('*.ts')))}},env)
+          for file in sorted(out.glob('test-*.ts')):
+              process(file,dt.datetime.strptime(file.name[5:13],'%Y%m%d').date().isoformat(),True)
+          target = out / (win['segmentId']+'.ts')
+          if now >= win['windowEnd'] and not target.exists() and not rec.load_state(work/'state'/(target.stem+'.json')).get('confirmed'):
+              starts = []
+              for file in Path('/srv/cnt-archive/rolling').glob('live-*.ts'):
+                  try: stamp = dt.datetime.strptime(file.stem,'live-%Y%m%d-%H%M%S-%z')
+                  except ValueError: continue
+                  # Allow a small segment boundary offset on either side of noon.
+                  if win['windowStart']-dt.timedelta(seconds=3) <= stamp < win['windowEnd']-dt.timedelta(seconds=3):
+                      starts.append((stamp,file))
+              starts.sort()
+              if len(starts)==6 and all(abs((s-win['windowStart']).total_seconds()-600*i)<=3 for i,(s,_) in enumerate(starts)):
+                  lengths=[float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(f)])) for _,f in starts]
+                  if all(abs(n-600)<1 for n in lengths):
+                      listing=work/'state'/'inputs.txt'
+                      listing.write_text(''.join('file '+str(f)+'\n' for _,f in starts))
+                      part=target.with_suffix('.part')
+                      subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),'-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
+                      part.replace(target)
+          for file in sorted(out.glob('2*.ts')):
+              date=dt.datetime.strptime(file.stem[:8],'%Y%m%d').date().isoformat()
+              if env.get('EPIC_NOON_PUBLIC_ARMED')=='yes':
+                  process(file,date,False)
+          rec.retention_cleanup(work,api,env,retention_hours=3)
           PY
-          cat > run <<'SH'
-          #!/bin/bash
-          set -eu
-          exec docker run --rm --user 0 --cap-drop ALL --security-opt no-new-privileges --env-file /etc/epic-power-hour/power-hour.env -v /opt/epic-power-hour:/opt/epic-power-hour:ro -v /srv/epic-power-hour:/srv/epic-power-hour -v /srv/cnt-archive/rolling:/rolling:ro --entrypoint python3 epic-cnt-phase2:staged "$@"
-          SH
-          chmod 750 run
-          ./run /opt/epic-power-hour/epic-power-hour-recorder.py --private-test --source-file /srv/epic-power-hour/recovered/private-check.ts
+          cat > /etc/systemd/system/epic-power-hour.service <<'UNIT'
+          [Unit]
+          Description=EPIC Daily Noon Bonus recorder and publisher
+          After=network-online.target
+          [Service]
+          Type=oneshot
+          EnvironmentFile=/etc/epic-power-hour/power-hour.env
+          ExecStart=/usr/bin/python3 /opt/epic-power-hour/daily.py
+          Nice=10
+          ProtectSystem=strict
+          ProtectHome=true
+          PrivateTmp=true
+          NoNewPrivileges=true
+          ReadWritePaths=/srv/epic-power-hour
+          UNIT
+          cat > /etc/systemd/system/epic-power-hour.timer <<'UNIT'
+          [Unit]
+          Description=Check EPIC noon recording and publication every two minutes
+          [Timer]
+          OnBootSec=1min
+          OnUnitInactiveSec=2min
+          Unit=epic-power-hour.service
+          [Install]
+          WantedBy=timers.target
+          UNIT
+          install -d -m 700 /srv/epic-power-hour/state
+          systemctl daemon-reload
+          systemctl enable --now epic-power-hour.timer
+          systemctl start epic-power-hour.service || true
+          journalctl -u epic-power-hour.service -n 10 --no-pager -o cat
+          systemctl is-active epic-power-hour.timer
           REMOTE
