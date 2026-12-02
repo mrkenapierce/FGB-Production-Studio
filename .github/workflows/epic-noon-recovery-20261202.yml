@@ -1,0 +1,41 @@
+name: Preserve December 2 noon archive candidates
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-recovery-20261202.yml']
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Back up complete video without touching source or live workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          dir=/srv/cnt-archive
+          test -d "$dir"
+          hold="$dir/.epic-noon-hold-20261202"
+          install -d -m 700 "$hold"
+          find "$dir" -path "$hold" -prune -o -type f \( -name '*.ts' -o -name '*.mp4' -o -name '*.mkv' \) -newermt '2026-12-02 17:50 UTC' ! -newermt '2026-12-02 19:15 UTC' -print0 | while IFS= read -r -d '' file; do
+            dest="$hold/${file#"$dir"/}"
+            mkdir -p "$(dirname "$dest")"
+            [ -e "$dest" ] || ln -- "$file" "$dest"
+          done
+          printf 'Held candidate count: '
+          find "$hold" -type f | wc -l
+          systemctl is-active epic-power-hour.service || true
+          REMOTE
