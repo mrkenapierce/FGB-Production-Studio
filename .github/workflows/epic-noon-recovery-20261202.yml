@@ -26,12 +26,14 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          hold=/srv/cnt-archive/.epic-noon-hold-20261202
-          find "$hold" -type f -printf '%P %s %T+\n' | sort
-          command -v ffmpeg ffprobe || true
-          ls /etc/epic-power-hour /opt/epic-power-hour /etc/epic-cnt 2>/dev/null || true
-          ss -uln | head -30
-          install -d -m 700 /etc/epic-power-hour
-          if ! test -s /etc/epic-power-hour/transfer.pem; then (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /etc/epic-power-hour/transfer.pem 2>/dev/null); fi
-          openssl pkey -in /etc/epic-power-hour/transfer.pem -pubout
+          dest=/srv/epic-power-hour/recovered
+          install -d -m 700 "$dest"
+          docker run --rm --network none --entrypoint sh -v /srv/cnt-archive/.epic-noon-hold-20261202/rolling:/inputs:ro -v "$dest:/out" epic-cnt-phase2:staged -ec '
+          for f in /inputs/*; do echo "$(basename "$f") $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")"; done
+          for f in /inputs/*-12????--0600.ts; do echo "file $f"; done >/tmp/list
+          test "$(wc -l </tmp/list)" -eq 6
+          ffmpeg -nostdin -hide_banner -loglevel error -f concat -safe 0 -i /tmp/list -map 0:v:0 -map 0:a:0 -c copy -movflags +faststart -n /out/noon-20261202.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name:format=duration,size -of json /out/noon-20261202.mp4'
+          docker ps --format '{{.Names}}'
+          find /etc /opt -maxdepth 4 -type f \( -name '*.env' -o -name '*archive*key*' \) -printf '%p\n' | head -90
           REMOTE
