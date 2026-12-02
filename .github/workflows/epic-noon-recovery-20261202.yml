@@ -26,98 +26,30 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          cd /opt/epic-power-hour
-          cat > Containerfile <<'BUILD'
-          FROM epic-cnt-phase2:staged
-          USER root
-          RUN apt-get -qq update && apt-get -qq install --no-install-recommends python3-pil && /usr/bin/python3 -c 'import PIL' && rm -rf /var/lib/apt/lists/*
-          BUILD
-          docker build --pull=false -q -f Containerfile -t epic-noon-runtime:local . >/dev/null
-          sed -i 's@--entrypoint python3 epic-cnt-phase2:staged@--entrypoint /usr/bin/python3 epic-noon-runtime:local@;s@:/rolling:ro@:/srv/cnt-archive/rolling:ro@' run
-          cat > daily.py <<'PY'
-          import datetime as dt
-          import importlib.util
-          import json
-          import os
-          import re
-          import subprocess
-          from pathlib import Path
-          spec = importlib.util.spec_from_file_location('recorder', '/opt/epic-power-hour/epic-power-hour-recorder.py')
-          rec = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(rec)
-          work = Path('/srv/epic-power-hour')
-          out = work / 'recordings'
-          out.mkdir(exist_ok=True)
-          env = dict(os.environ)
-          api = 'https://epiccontentcreatorgrants.org/api/public/fgbears/archive'
-          now = dt.datetime.now(rec.CHICAGO)
-          day = now.date().isoformat()
-          win = rec.chicago_noon_window(day)
-          def process(file, date, test):
-              result = rec.process_recording(work, api, env, chicago_date=date, segment_id=file.stem, media_path=file, is_test=test, logo_path=Path('/opt/epic-power-hour/epic-logo.png'))
-              print(json.dumps({k:result[k] for k in ('status','videoId','error') if k in result}), flush=True)
-              return result
-          rec.api_post(api, {'action':'power_hour_status','recorder':{'state':'idle','host':'ovh-epic-noon','chicagoDate':day,'diskFreeMb':rec.shutil.disk_usage(work).free//1048576,'retainedFiles':len(list(out.glob('*.ts')))}},env)
-          for file in sorted(out.glob('test-*.ts')):
-              process(file,dt.datetime.strptime(file.name[5:13],'%Y%m%d').date().isoformat(),True)
-          target = out / (win['segmentId']+'.ts')
-          if day=='2026-12-02' and not target.exists() and not rec.load_state(work/'state'/(target.stem+'.json')).get('confirmed'):
-              source=work/'recovered'/'noon-20261202.mp4'
-              if source.is_file():
-                  part=target.with_suffix('.part')
-                  subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-i',str(source),'-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
-                  part.replace(target)
-          if now >= win['windowEnd'] and not target.exists() and not rec.load_state(work/'state'/(target.stem+'.json')).get('confirmed'):
-              starts = []
-              for file in Path('/srv/cnt-archive/rolling').glob('live-*.ts'):
-                  try: stamp = dt.datetime.strptime(file.stem,'live-%Y%m%d-%H%M%S-%z')
-                  except ValueError: continue
-                  # Allow a small segment boundary offset on either side of noon.
-                  if win['windowStart']-dt.timedelta(seconds=3) <= stamp < win['windowEnd']-dt.timedelta(seconds=3):
-                      starts.append((stamp,file))
-              starts.sort()
-              if len(starts)==6 and all(abs((s-win['windowStart']).total_seconds()-600*i)<=3 for i,(s,_) in enumerate(starts)):
-                  lengths=[float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(f)])) for _,f in starts]
-                  if all(abs(n-600)<1 for n in lengths):
-                      listing=work/'state'/'inputs.txt'
-                      listing.write_text(''.join('file '+str(f)+'\n' for _,f in starts))
-                      part=target.with_suffix('.part')
-                      subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),'-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
-                      part.replace(target)
-          for file in sorted(out.glob('2*.ts')):
-              date=dt.datetime.strptime(file.stem[:8],'%Y%m%d').date().isoformat()
-              if env.get('EPIC_NOON_PUBLIC_ARMED')=='yes':
-                  process(file,date,False)
-          rec.retention_cleanup(work,api,env,retention_hours=3)
-          PY
-          cat > /etc/systemd/system/epic-power-hour.service <<'UNIT'
-          [Unit]
-          Description=EPIC Daily Noon Bonus recorder and publisher
-          After=network-online.target
-          [Service]
-          Type=oneshot
-          ExecStart=/opt/epic-power-hour/run /opt/epic-power-hour/daily.py
-          Nice=10
-          ProtectSystem=strict
-          ProtectHome=true
-          PrivateTmp=true
-          NoNewPrivileges=true
-          ReadWritePaths=/srv/epic-power-hour
-          UNIT
-          cat > /etc/systemd/system/epic-power-hour.timer <<'UNIT'
-          [Unit]
-          Description=Check EPIC noon recording and publication every two minutes
-          [Timer]
-          OnBootSec=1min
-          OnUnitInactiveSec=2min
-          Unit=epic-power-hour.service
-          [Install]
-          WantedBy=timers.target
-          UNIT
-          install -d -m 700 /srv/epic-power-hour/state
-          systemctl daemon-reload
-          systemctl enable --now epic-power-hour.timer
-          systemctl start epic-power-hour.service || true
-          journalctl -u epic-power-hour.service -n 10 --no-pager -o cat
-          systemctl is-active epic-power-hour.timer
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cat > "$tmp/cert" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIDFzCCAf+gAwIBAgIUE0AGqvtriSSPbz9LPRLld3TRLV4wDQYJKoZIhvcNAQEL
+          BQAwGzEZMBcGA1UEAwwQRVBJQy1mcmFtZS1jaGVjazAeFw0yNjEyMDIyMjQyMjRa
+          Fw0yNjEyMDMyMjQyMjRaMBsxGTAXBgNVBAMMEEVQSUMtZnJhbWUtY2hlY2swggEi
+          MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDE+v6Z7tdtE0+Jn1OXpp/zNLAQ
+          CP3qGd5EgcH5afuQDHPyy/sXQNuWvMKozVHD6GubKHSKoRxuVtsaK1okeV4Im8jK
+          A16x/ny89b/GT342beoWCrebZc0D01He7/WF9PmRNtrpY/VV9hY3zqs9LfzAocFg
+          uh4gzAkNpxtYx3of9gd+S58XugrSchD7GIZi2ROsLvVTUwKFRNAJ514ZbwrDUZrP
+          q3BHTuAzSHdio7MTF1ylQeSCfV9ls+Ul8V1g7OhpayWT3ZWwo/h3IbUfTucYZZKo
+          SSCRFMLqeefSf/rM5553DtF8fuAsJ5EhEmGbHB38tCk50L5utL3ts0t3k6/bAgMB
+          AAGjUzBRMB0GA1UdDgQWBBQur8lSQ8oiN5xKP5eo8MqspqeMFTAfBgNVHSMEGDAW
+          gBQur8lSQ8oiN5xKP5eo8MqspqeMFTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBAQB02YVnqZGZyzNh08cY1/rX+rX/8FaAi21zXaUZc3ydt+JRKpuN
+          2CKXlSal6W67kHTHiPO8mdAm1AMZqkzIf1rwOQloz55Bj2Hh+KcPHyNh8wdtBISJ
+          voFcPCm/Zy46RweL5bRNRwKj/86+MojSll9yXb3tZFEUz2sGzyo1QuAA6YM8I9RL
+          QdXdTGnElWFtIlNz9i/MkuVsm3dikPuIK1wHa6TMEmRfu9lWeLnZHRI/4KwUZ2d+
+          9IyeX3/mM7FviE7IGFxdFTBdZyBvBzTl9XDXhT56o8fcty7HRSWTucMLC9XvGw+l
+          6ppi+OXCK2o2kbg7Wiya97B3ZwSUKkzz0FHY
+          -----END CERTIFICATE-----
+          CERT
+          docker run --rm --user 0 --network none --entrypoint sh -v /srv/epic-power-hour/recovered:/inputs:ro -v "$tmp:/out" epic-cnt-phase2:staged -ec 'ffmpeg -nostdin -loglevel error -ss 15 -i /inputs/private-check.ts -vframes 1 -vf scale=640:-1 -q:v 7 /out/check.jpg; ffmpeg -nostdin -hide_banner -i /inputs/private-check.ts -vn -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"'
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$tmp/check.jpg" "$tmp/cert" | base64 -w0 | sed 's/^/FRAME=/'
+          echo
           REMOTE
