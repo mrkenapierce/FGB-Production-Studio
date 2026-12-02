@@ -26,30 +26,50 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp"' EXIT
-          cat > "$tmp/cert" <<'CERT'
-          -----BEGIN CERTIFICATE-----
-          MIIDFzCCAf+gAwIBAgIUE0AGqvtriSSPbz9LPRLld3TRLV4wDQYJKoZIhvcNAQEL
-          BQAwGzEZMBcGA1UEAwwQRVBJQy1mcmFtZS1jaGVjazAeFw0yNjEyMDIyMjQyMjRa
-          Fw0yNjEyMDMyMjQyMjRaMBsxGTAXBgNVBAMMEEVQSUMtZnJhbWUtY2hlY2swggEi
-          MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDE+v6Z7tdtE0+Jn1OXpp/zNLAQ
-          CP3qGd5EgcH5afuQDHPyy/sXQNuWvMKozVHD6GubKHSKoRxuVtsaK1okeV4Im8jK
-          A16x/ny89b/GT342beoWCrebZc0D01He7/WF9PmRNtrpY/VV9hY3zqs9LfzAocFg
-          uh4gzAkNpxtYx3of9gd+S58XugrSchD7GIZi2ROsLvVTUwKFRNAJ514ZbwrDUZrP
-          q3BHTuAzSHdio7MTF1ylQeSCfV9ls+Ul8V1g7OhpayWT3ZWwo/h3IbUfTucYZZKo
-          SSCRFMLqeefSf/rM5553DtF8fuAsJ5EhEmGbHB38tCk50L5utL3ts0t3k6/bAgMB
-          AAGjUzBRMB0GA1UdDgQWBBQur8lSQ8oiN5xKP5eo8MqspqeMFTAfBgNVHSMEGDAW
-          gBQur8lSQ8oiN5xKP5eo8MqspqeMFTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
-          DQEBCwUAA4IBAQB02YVnqZGZyzNh08cY1/rX+rX/8FaAi21zXaUZc3ydt+JRKpuN
-          2CKXlSal6W67kHTHiPO8mdAm1AMZqkzIf1rwOQloz55Bj2Hh+KcPHyNh8wdtBISJ
-          voFcPCm/Zy46RweL5bRNRwKj/86+MojSll9yXb3tZFEUz2sGzyo1QuAA6YM8I9RL
-          QdXdTGnElWFtIlNz9i/MkuVsm3dikPuIK1wHa6TMEmRfu9lWeLnZHRI/4KwUZ2d+
-          9IyeX3/mM7FviE7IGFxdFTBdZyBvBzTl9XDXhT56o8fcty7HRSWTucMLC9XvGw+l
-          6ppi+OXCK2o2kbg7Wiya97B3ZwSUKkzz0FHY
-          -----END CERTIFICATE-----
-          CERT
-          docker run --rm --user 0 --network none --entrypoint sh -v /srv/epic-power-hour/recovered:/inputs:ro -v "$tmp:/out" epic-cnt-phase2:staged -ec 'ffmpeg -nostdin -loglevel error -ss 15 -i /inputs/private-check.ts -vframes 1 -vf scale=640:-1 -q:v 7 /out/check.jpg; ffmpeg -nostdin -hide_banner -i /inputs/private-check.ts -vn -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"'
-          openssl cms -encrypt -binary -aes256 -outform DER -in "$tmp/check.jpg" "$tmp/cert" | base64 -w0 | sed 's/^/FRAME=/'
-          echo
+          cd /opt/epic-power-hour
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('daily.py')
+          s=p.read_text()
+          begin=s.index("        # Allow a small")
+          end=s.index("for file in sorted(out.glob('2",begin)
+          s=s[:begin]+"""        if win['windowStart']-dt.timedelta(minutes=11) <= stamp < win['windowEnd']:
+                      starts.append((stamp,file))
+              starts.sort()
+              # Wait for the first post-window segment so the preceding file is closed.
+              closed=False
+              for file in Path('/srv/cnt-archive/rolling').glob('live-*.ts'):
+                  try: following=dt.datetime.strptime(file.stem,'live-%Y%m%d-%H%M%S-%z')
+                  except ValueError: continue
+                  if following >= win['windowEnd']:
+                      closed=True
+                      break
+              chosen=[]
+              cursor=win['windowStart'].timestamp()
+              stop=win['windowEnd'].timestamp()
+              for stamp,file in starts if closed else []:
+                  t=stamp.timestamp()
+                  if t > cursor+1.5: break
+                  duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(file)]))
+                  if t+duration <= cursor: continue
+                  chosen.append((file,max(0,cursor-t),min(stop-t,duration)))
+                  cursor=min(stop,t+duration)
+                  if cursor>=stop-0.1: break
+              if chosen and cursor>=stop-0.1:
+                  listing=work/'state'/'inputs.txt'
+                  listing.write_text(''.join(f'file {f}\\ninpoint {a:.6f}\\noutpoint {b:.6f}\\n' for f,a,b in chosen))
+                  part=target.with_suffix('.part')
+                  subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),'-t','3600','-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
+                  good,_,reason=rec.validate_probe(rec.probe_media(part),False)
+                  if not good: raise RuntimeError(reason)
+                  part.replace(target)
+          """+s[end:]
+          compile(s,'daily.py','exec')
+          tmp=p.with_suffix('.new')
+          tmp.write_text(s)
+          tmp.replace(p)
+          PY
+          grep -qx 'EPIC_NOON_PUBLIC_ARMED=yes' /etc/epic-power-hour/power-hour.env || echo EPIC_NOON_PUBLIC_ARMED=yes >> /etc/epic-power-hour/power-hour.env
+          systemctl start --no-block epic-power-hour.service
+          systemctl is-active epic-power-hour.timer
           REMOTE
