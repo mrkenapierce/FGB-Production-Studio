@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Prepare protected OVH SSH
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
@@ -24,16 +27,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          scp -q -i ~/.ssh/ovh ops/noon-repair.bundle ubuntu@40.160.144.185:~/noon-repair.bundle
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          base64 -d /home/ubuntu/noon-repair.bundle | tar xz -C "$stage"
+          openssl pkeyutl -decrypt -inkey /etc/epic-power-hour/transfer.pem -pkeyopt rsa_padding_mode:oaep -in "$stage/wrapped" -out "$stage/pass"
+          install -d -m 755 /opt/epic-power-hour
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$stage/pass" -in "$stage/encrypted" | tar xz -C /opt/epic-power-hour
           dest=/srv/epic-power-hour/recovered
-          install -d -m 700 "$dest"
-          docker run --rm --network none --entrypoint sh -v /srv/cnt-archive/.epic-noon-hold-20261202/rolling:/inputs:ro -v "$dest:/out" epic-cnt-phase2:staged -ec '
-          for f in /inputs/*; do echo "$(basename "$f") $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")"; done
+          docker run --rm --user 0 --network none --entrypoint sh -v /srv/cnt-archive/.epic-noon-hold-20261202/rolling:/inputs:ro -v "$dest:/out" epic-cnt-phase2:staged -ec '
           for f in /inputs/*-12????--0600.ts; do echo "file $f"; done >/tmp/list
           test "$(wc -l </tmp/list)" -eq 6
-          ffmpeg -nostdin -hide_banner -loglevel error -f concat -safe 0 -i /tmp/list -map 0:v:0 -map 0:a:0 -c copy -movflags +faststart -n /out/noon-20261202.mp4
-          ffprobe -v error -show_entries stream=codec_type,codec_name:format=duration,size -of json /out/noon-20261202.mp4'
-          docker ps --format '{{.Names}}'
+          ffmpeg -nostdin -loglevel error -f concat -safe 0 -i /tmp/list -map 0:v:0 -map 0:a:0 -c copy -movflags +faststart -n /out/noon-20261202.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name:format=duration,size -of json /out/noon-20261202.mp4
+          ffmpeg -nostdin -loglevel error -i /out/noon-20261202.mp4 -t 30 -c copy -f mpegts /out/private-check.ts'
+          docker ps -a --format '{{.Names}}'
           find /etc /opt -maxdepth 4 -type f \( -name '*.env' -o -name '*archive*key*' \) -printf '%p\n' | head -90
           REMOTE
