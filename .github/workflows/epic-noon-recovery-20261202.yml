@@ -1,4 +1,4 @@
-name: Preserve December 2 noon archive candidates
+name: EPIC Daily Noon Bonus recovery
 on:
   push:
     branches: [main]
@@ -20,22 +20,18 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
           chmod 600 ~/.ssh/ovh
           ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
-      - name: Back up complete video without touching source or live workers
+      - name: Verify noon recorder on OVH
         shell: bash
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          dir=/srv/cnt-archive
-          test -d "$dir"
-          hold="$dir/.epic-noon-hold-20261202"
-          install -d -m 700 "$hold"
-          find "$dir" -path "$hold" -prune -o -type f \( -name '*.ts' -o -name '*.mp4' -o -name '*.mkv' \) -newermt '2026-12-02 17:50 UTC' ! -newermt '2026-12-02 19:15 UTC' -print0 | while IFS= read -r -d '' file; do
-            dest="$hold/${file#"$dir"/}"
-            mkdir -p "$(dirname "$dest")"
-            [ -e "$dest" ] || ln -- "$file" "$dest"
-          done
-          printf 'Held candidate count: '
-          find "$hold" -type f | wc -l
-          systemctl is-active epic-power-hour.service || true
+          hold=/srv/cnt-archive/.epic-noon-hold-20261202
+          find "$hold" -type f -printf '%P %s %T+\n' | sort
+          command -v ffmpeg ffprobe || true
+          ls /etc/epic-power-hour /opt/epic-power-hour /etc/epic-cnt 2>/dev/null || true
+          ss -uln | head -30
+          install -d -m 700 /etc/epic-power-hour
+          if ! test -s /etc/epic-power-hour/transfer.pem; then (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /etc/epic-power-hour/transfer.pem 2>/dev/null); fi
+          openssl pkey -in /etc/epic-power-hour/transfer.pem -pubout
           REMOTE
