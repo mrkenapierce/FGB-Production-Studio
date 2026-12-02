@@ -26,50 +26,12 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
           set -euo pipefail
-          cd /opt/epic-power-hour
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('daily.py')
-          s=p.read_text()
-          begin=s.index("        # Allow a small")
-          end=s.index("for file in sorted(out.glob('2",begin)
-          s=s[:begin]+"""        if win['windowStart']-dt.timedelta(minutes=11) <= stamp < win['windowEnd']:
-                      starts.append((stamp,file))
-              starts.sort()
-              # Wait for the first post-window segment so the preceding file is closed.
-              closed=False
-              for file in Path('/srv/cnt-archive/rolling').glob('live-*.ts'):
-                  try: following=dt.datetime.strptime(file.stem,'live-%Y%m%d-%H%M%S-%z')
-                  except ValueError: continue
-                  if following >= win['windowEnd']:
-                      closed=True
-                      break
-              chosen=[]
-              cursor=win['windowStart'].timestamp()
-              stop=win['windowEnd'].timestamp()
-              for stamp,file in starts if closed else []:
-                  t=stamp.timestamp()
-                  if t > cursor+1.5: break
-                  duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(file)]))
-                  if t+duration <= cursor: continue
-                  chosen.append((file,max(0,cursor-t),min(stop-t,duration)))
-                  cursor=min(stop,t+duration)
-                  if cursor>=stop-0.1: break
-              if chosen and cursor>=stop-0.1:
-                  listing=work/'state'/'inputs.txt'
-                  listing.write_text(''.join(f'file {f}\\ninpoint {a:.6f}\\noutpoint {b:.6f}\\n' for f,a,b in chosen))
-                  part=target.with_suffix('.part')
-                  subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),'-t','3600','-map','0:v:0','-map','0:a:0','-c','copy','-f','mpegts',str(part)],check=True)
-                  good,_,reason=rec.validate_probe(rec.probe_media(part),False)
-                  if not good: raise RuntimeError(reason)
-                  part.replace(target)
-          """+s[end:]
-          compile(s,'daily.py','exec')
-          tmp=p.with_suffix('.new')
-          tmp.write_text(s)
-          tmp.replace(p)
-          PY
-          grep -qx 'EPIC_NOON_PUBLIC_ARMED=yes' /etc/epic-power-hour/power-hour.env || echo EPIC_NOON_PUBLIC_ARMED=yes >> /etc/epic-power-hour/power-hour.env
-          systemctl start --no-block epic-power-hour.service
+          printf 'Package audit:\n'
+          dpkg --audit | head -40
+          tail -150 /var/log/apt/term.log | grep -E 'error processing|Errors were encountered|failed to|No space left|unmet dependencies' | tail -15 || true
           systemctl is-active epic-power-hour.timer
+          docker inspect -f '{{.Name}} {{.State.Status}}' epic-cnt-capture epic-cnt-archive-worker
+          df -h /srv/epic-power-hour
+          systemctl list-timers epic-power-hour.timer --no-pager
+          journalctl -u epic-power-hour.service -n 6 --no-pager -o cat
           REMOTE
