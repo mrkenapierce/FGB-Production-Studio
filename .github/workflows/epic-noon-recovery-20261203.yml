@@ -1,0 +1,42 @@
+name: EPIC noon recorder diagnostics and archive protection
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-recovery-20261203.yml']
+permissions:
+  contents: read
+jobs:
+  protect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Connect through existing OVH deployment
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          root=/srv/cnt-archive/rolling
+          hold=/srv/cnt-archive/.epic-noon-hold-20261203/rolling
+          install -d -m 700 "$hold"
+          if test -d "$root"; then
+            find "$root" -maxdepth 1 -type f -name '*20261203*12????--0600.ts' -print0 | while IFS= read -r -d '' f; do
+              test -e "$hold/${f##*/}" || ln -- "$f" "$hold/${f##*/}"
+            done
+          fi
+          find "$hold" -maxdepth 1 -type f -printf '%f %s\n' | sort
+          systemctl show epic-power-hour.service -p ActiveState -p SubState -p FragmentPath -p ExecMainStatus -p Type -p WatchdogUSec
+          systemctl list-timers epic-power-hour.timer --all --no-pager
+          systemctl cat epic-power-hour.timer
+          systemctl cat epic-power-hour.service | grep -E '^(Type|ExecStart|Restart|WatchdogSec|ReadWritePaths|EnvironmentFile)=' | sed -E 's/(--[^ ]*(key|token|secret)[^ ]* ).*/\1[redacted]/I'
+          ls -l /opt/epic-power-hour /srv/epic-power-hour/recordings /srv/epic-power-hour/recovered
+          grep -n 'RECORDER_VERSION' /opt/epic-power-hour/epic-power-hour-recorder.py || true
+          command -v ffmpeg ffprobe || true
+          df -BM --output=avail /srv/epic-power-hour
+          REMOTE
