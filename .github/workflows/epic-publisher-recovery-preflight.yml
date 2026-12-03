@@ -1,4 +1,4 @@
-name: EPIC publisher recovery preflight
+name: EPIC publisher controlled retry
 on:
   push:
     branches: [main]
@@ -56,4 +56,6 @@ jobs:
           systemctl list-unit-files --no-legend | awk '$1 ~ /(episode|power-hour)/ {print $1,$2}'
           printf 'Storage free in MB:\n'
           df -BM --output=avail /srv/cnt-archive | tail -1
+          systemctl start --no-block epic-episode-publisher.service
+          printf 'Publisher start requested; timer and encoder unchanged.\n'
           REMOTE
