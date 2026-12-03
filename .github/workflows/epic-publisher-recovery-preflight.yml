@@ -1,0 +1,59 @@
+name: EPIC publisher recovery preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-publisher-recovery-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Prepare existing protected OVH connection
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Check retained failed episode without disclosing credentials or altering live services
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, subprocess, hashlib
+          root=pathlib.Path('/srv/cnt-archive/state/epic-episodes')
+          print('Publisher state directory exists:',root.is_dir())
+          matches=[]
+          for p in root.glob('*.json'):
+              try:
+                  d=json.loads(p.read_text())
+                  if 'fund your church' in d.get('title','').lower() and not d.get('confirmed'):
+                      matches.append((p,d))
+              except (ValueError,OSError): pass
+          print('Matching unconfirmed job count:',len(matches))
+          for p,d in matches:
+              cut=p.with_suffix('.ts')
+              print('Owner recorded:',bool(d.get('owner')),'Session recorded:',bool(d.get('sessionUrl')),'Video receipt:',bool(d.get('videoId')),'Ambiguous initiation:',bool(d.get('initiating')))
+              print('Derived cut exists:',cut.is_file())
+              if cut.is_file():
+                  probe=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(cut)],capture_output=True,text=True,timeout=60)
+                  if probe.returncode==0:
+                      meta=json.loads(probe.stdout)
+                      types={s.get('codec_type') for s in meta.get('streams',[])}
+                      print('Duration seconds:',meta.get('format',{}).get('duration'),'Audio:', 'audio' in types,'Video:', 'video' in types)
+                      with cut.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+                      print('Matches saved cut checksum:',bool(d.get('cutSha256')) and digest==d['cutSha256'])
+                  else: print('Media probe failed')
+          PY
+          printf 'Publisher service candidates:\n'
+          systemctl list-unit-files --no-legend | awk '$1 ~ /(episode|power-hour)/ {print $1,$2}'
+          printf 'Storage free in MB:\n'
+          df -BM --output=avail /srv/cnt-archive | tail -1
+          REMOTE
