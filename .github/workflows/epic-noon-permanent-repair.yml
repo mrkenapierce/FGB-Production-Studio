@@ -1,0 +1,883 @@
+name: EPIC install archive-based replay repair
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-permanent-repair.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Deploy isolated noon recorder and preserve backlog
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+          stage=$(mktemp -d)
+          cat > "$stage/epic-power-hour-recorder.py" <<'RECORDER'
+          #!/usr/bin/env python3
+          """Standalone daily noon-hour recorder, validator & uploader for The EPIC Trivia Power Hour.
+          
+          Design invariants:
+          - Completely isolated process; NEVER touches live encoder, Chromium, game engine, prizes, or credentials.
+          - Captures exactly ONE full noon-hour episode per America/Chicago calendar day (12:00-13:00 CT, DST-safe).
+          - Validates actual audio + video streams and duration with ffprobe before any upload.
+          - Targets 13:30 America/Chicago publication after validation.
+          - Uploads ONLY after server verifies @EPICContentCreatorGrants (UCxtESG21aQASGiuQQzd87UA) live via OAuth.
+          - Supports --private-test for verified private-first testing with real audio/video & YouTube ID.
+          - Retains recordings until verified publication on YouTube + playlist; prunes confirmed local files
+            against the rolling 3-hour storage target while keeping failed/unverified files with overdue alerts.
+          """
+          import argparse
+          import datetime
+          import fcntl
+          import hashlib
+          import hmac
+          import importlib.util
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import socket
+          import subprocess
+          import sys
+          import threading
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from zoneinfo import ZoneInfo
+          
+          CHICAGO = ZoneInfo("America/Chicago")
+          TARGET_CHANNEL_ID = "UCxtESG21aQASGiuQQzd87UA"
+          TARGET_CHANNEL_HANDLE = "@EPICContentCreatorGrants"
+          MIN_FULL_DURATION_SEC = 3420  # 57m minimum for 60m noon hour
+          MIN_TEST_DURATION_SEC = 15
+          HERE = Path(__file__).resolve().parent
+          RECORDER_VERSION = "power-hour-reliability-v2"
+          
+          
+          def sd_notify(message: str) -> None:
+              """Optional systemd notification; no-op when run outside systemd."""
+              address = os.environ.get("NOTIFY_SOCKET", "")
+              if not address:
+                  return
+              if address.startswith("@"):
+                  address = "\0" + address[1:]
+              sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+              try:
+                  sock.connect(address)
+                  sock.send(message.encode())
+              finally:
+                  sock.close()
+          
+          
+          def disk_status(free_mb: int) -> str:
+              if free_mb < 5 * 1024:
+                  return "critical"
+              if free_mb < 10 * 1024:
+                  return "warning"
+              return "ok"
+          
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          
+          
+          def log(msg: str) -> None:
+              ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+              print(f"[{ts}] [epic-power-hour] {msg}", flush=True)
+          
+          
+          def atomic_json(path: Path, payload: dict) -> None:
+              path.parent.mkdir(parents=True, exist_ok=True)
+              tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
+              with tmp.open("w") as f:
+                  os.chmod(tmp, 0o600)
+                  json.dump(payload, f, indent=2, sort_keys=True)
+                  f.flush()
+                  os.fsync(f.fileno())
+              os.replace(tmp, path)
+          
+          
+          def load_state(path: Path) -> dict:
+              if not path.is_file():
+                  return {}
+              try:
+                  return json.loads(path.read_text())
+              except (OSError, ValueError):
+                  return {}
+          
+          
+          def chicago_noon_window(date_key: str) -> dict:
+              """DST-safe 12:00-13:00 America/Chicago window + 13:30 CT publish target."""
+              d = datetime.date.fromisoformat(date_key)
+              start = datetime.datetime(d.year, d.month, d.day, 12, 0, 0, tzinfo=CHICAGO)
+              end = datetime.datetime(d.year, d.month, d.day, 13, 0, 0, tzinfo=CHICAGO)
+              publish_at = datetime.datetime(d.year, d.month, d.day, 13, 30, 0, tzinfo=CHICAGO)
+              seg_id = start.strftime("%Y%m%dT%H%M%S%z")
+              return {
+                  "chicagoDate": date_key,
+                  "windowStart": start,
+                  "windowEnd": end,
+                  "targetPublishAt": publish_at,
+                  "segmentId": seg_id,
+              }
+          
+          
+          def auth_headers(body: bytes, env: dict) -> dict:
+              """Reuse existing FGB archive endpoint auth (static key or HMAC heartbeat secret)."""
+              key = (env.get("FGB_ARCHIVE_API_KEY") or "").strip()
+              if key:
+                  return {"x-fgb-archive-key": key}
+              secret = (env.get("FGB_TRANSPORT_HEARTBEAT_SECRET") or "").strip()
+              if not secret:
+                  raise RuntimeError("Missing FGB_ARCHIVE_API_KEY or FGB_TRANSPORT_HEARTBEAT_SECRET")
+              ts = str(int(time.time()))
+              sig = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+              return {"x-fgb-timestamp": ts, "x-fgb-signature": sig}
+          
+          
+          def http_call(url: str, method: str, headers: dict, body: bytes | None = None, timeout: int = 60):
+              req = urllib.request.Request(url, data=body, headers=headers, method=method)
+              try:
+                  with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as r:
+                      return r.status, dict(r.headers), r.read(2_000_000)
+              except urllib.error.HTTPError as e:
+                  return e.code, dict(e.headers), e.read(2_000_000)
+          
+          
+          def api_post(url: str, payload: dict, env: dict, request_fn=http_call) -> dict:
+              body = json.dumps(payload, separators=(",", ":")).encode()
+              headers = {"content-type": "application/json", **auth_headers(body, env)}
+              code, _, raw = request_fn(url, "POST", headers, body, 30)
+              try:
+                  parsed = json.loads(raw.decode() or "{}")
+              except ValueError:
+                  parsed = {"ok": False, "error": f"non_json_http_{code}"}
+              if code >= 500:
+                  raise RuntimeError(f"server_http_{code}: {parsed.get('error', 'error')}")
+              return parsed
+          
+          
+          def timeline_gaps(path: Path, stream: str, threshold_sec: float = 5.0) -> int:
+              """Stream packet timestamps without loading them into memory; large jumps fail closed."""
+              cmd = [
+                  "ffprobe", "-v", "error", "-select_streams", stream,
+                  "-show_entries", "packet=pts_time", "-of", "csv=p=0", str(path),
+              ]
+              proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+              previous = None
+              gaps = 0
+              try:
+                  assert proc.stdout is not None
+                  for line in proc.stdout:
+                      try:
+                          current = float(line.strip())
+                      except ValueError:
+                          continue
+                      if previous is not None and current - previous > threshold_sec:
+                          gaps += 1
+                      previous = current
+                  if proc.wait(timeout=10) != 0:
+                      return 1
+              except Exception:
+                  proc.kill()
+                  proc.wait()
+                  return 1
+              finally:
+                  if proc.stdout is not None:
+                      proc.stdout.close()
+              return gaps
+          
+          
+          def probe_media(path: Path) -> dict:
+              """Run ffprobe to verify real audio + video streams, durations, and timeline continuity."""
+              if not path.is_file():
+                  return {"videoVerified": False, "audioVerified": False, "durationSeconds": 0, "fileSizeBytes": 0}
+              size = path.stat().st_size
+              cmd = [
+                  "ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path),
+              ]
+              res = subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
+              if res.returncode != 0:
+                  return {"videoVerified": False, "audioVerified": False, "durationSeconds": 0, "fileSizeBytes": size}
+              try:
+                  info = json.loads(res.stdout)
+              except ValueError:
+                  return {"videoVerified": False, "audioVerified": False, "durationSeconds": 0, "fileSizeBytes": size}
+          
+              streams = info.get("streams") or []
+              fmt = info.get("format") or {}
+              v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
+              a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+          
+              width = int(v_stream.get("width") or 0) if v_stream else 0
+              height = int(v_stream.get("height") or 0) if v_stream else 0
+              sample_rate = int(a_stream.get("sample_rate") or 0) if a_stream else 0
+              dur_raw = fmt.get("duration") or (v_stream.get("duration") if v_stream else 0) or 0
+              try:
+                  duration = max(0.0, float(dur_raw))
+                  video_duration = max(0.0, float(v_stream.get("duration") or duration)) if v_stream else 0.0
+                  audio_duration = max(0.0, float(a_stream.get("duration") or duration)) if a_stream else 0.0
+              except (TypeError, ValueError):
+                  duration = video_duration = audio_duration = 0.0
+              duration_sec = int(duration)
+          
+              out = {
+                  "videoVerified": bool(v_stream and width > 0 and height > 0),
+                  "audioVerified": bool(a_stream and (sample_rate > 0 or a_stream.get("codec_name"))),
+                  "durationSeconds": duration_sec,
+                  "videoDurationSeconds": video_duration,
+                  "audioDurationSeconds": audio_duration,
+                  "fileSizeBytes": size,
+              }
+              if out["videoVerified"] and out["audioVerified"] and duration_sec > 0:
+                  out["timelineGapCount"] = timeline_gaps(path, "v:0") + timeline_gaps(path, "a:0")
+              if v_stream and v_stream.get("codec_name"):
+                  out["videoCodec"] = str(v_stream["codec_name"])[:40]
+              if a_stream and a_stream.get("codec_name"):
+                  out["audioCodec"] = str(a_stream["codec_name"])[:40]
+              if width > 0:
+                  out["width"] = width
+              if height > 0:
+                  out["height"] = height
+              if sample_rate > 0:
+                  out["sampleRate"] = sample_rate
+              return out
+          
+          
+          def validate_probe(probe: dict, is_test: bool) -> tuple[bool, str | None, str | None]:
+              if not probe.get("videoVerified"):
+                  return False, "missing_video", "No valid video stream detected."
+              if not probe.get("audioVerified"):
+                  return False, "missing_audio", "No valid audio stream detected."
+              if int(probe.get("fileSizeBytes") or 0) < 16_384:
+                  return False, "partial_recording", "Recording file too small."
+              min_dur = MIN_TEST_DURATION_SEC if is_test else MIN_FULL_DURATION_SEC
+              if int(probe.get("durationSeconds") or 0) < min_dur:
+                  return False, "partial_recording", f"Duration {probe.get('durationSeconds')}s below {min_dur}s minimum."
+              if int(probe.get("timelineGapCount") or 0) > 0:
+                  return False, "recording_gap", "Audio/video packet timestamps contain a gap or could not be verified."
+              for label, key in (("Video", "videoDurationSeconds"), ("Audio", "audioDurationSeconds")):
+                  duration = probe.get(key)
+                  if duration is not None and float(duration) + 2 < min_dur:
+                      return False, "partial_recording", f"{label} stream is incomplete ({float(duration):.1f}s)."
+              vd, ad = probe.get("videoDurationSeconds"), probe.get("audioDurationSeconds")
+              if vd is not None and ad is not None and abs(float(vd) - float(ad)) > 3:
+                  return False, "av_duration_mismatch", "Audio and video stream durations differ by more than three seconds."
+              return True, None, None
+          
+          
+          def capture_stream(input_url: str, duration_sec: int, out_path: Path) -> None:
+              """Capture bounded MPEG-TS stream copy (never re-encodes, never affects live encoder)."""
+              out_path.parent.mkdir(parents=True, exist_ok=True)
+              part = out_path.with_suffix(".ts.part")
+              src = input_url
+              if src.startswith("udp://") and "timeout=" not in src:
+                  sep = "&" if "?" in src else "?"
+                  src = f"{src}{sep}fifo_size=1000000&overrun_nonfatal=1&timeout=20000000"
+              cmd = [
+                  "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "warning", "-y",
+                  "-f", "mpegts", "-i", src,
+                  "-t", str(duration_sec),
+                  "-map", "0:v:0", "-map", "0:a:0", "-c", "copy", "-f", "mpegts", str(part),
+              ]
+              res = subprocess.run(cmd, capture_output=True, text=True, timeout=duration_sec + 120, check=False)
+              if res.returncode != 0 and not part.is_file():
+                  raise RuntimeError(f"ffmpeg_capture_failed: {res.stderr.strip()[:220]}")
+              if part.is_file():
+                  part.replace(out_path)
+          
+          
+          def valid_upload_session(url: str) -> bool:
+              u = urllib.parse.urlparse(url)
+              return (
+                  u.scheme == "https"
+                  and u.netloc == "www.googleapis.com"
+                  and u.path == "/upload/youtube/v3/videos"
+                  and "upload_id" in urllib.parse.parse_qs(u.query)
+              )
+          
+          
+          def resumable_upload(
+              media_path: Path,
+              metadata: dict,
+              state: dict,
+              persist_fn,
+              access_token: str,
+              register_session_fn,
+              request_fn=http_call,
+          ) -> str:
+              if state.get("videoId"):
+                  return state["videoId"]
+              size = media_path.stat().st_size
+              auth = {"authorization": f"Bearer {access_token}"}
+              session = state.get("sessionUrl")
+              if not session:
+                  if state.get("initiating"):
+                      raise RuntimeError("upload_ambiguous_previous_initiation")
+                  state["initiating"] = True
+                  persist_fn(state)
+                  code, headers, raw = request_fn(
+                      "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                      "POST",
+                      {
+                          **auth,
+                          "content-type": "application/json; charset=UTF-8",
+                          "x-upload-content-type": "video/mp2t",
+                          "x-upload-content-length": str(size),
+                      },
+                      json.dumps(metadata).encode(),
+                      60,
+                  )
+                  if code not in (200, 201):
+                      if code in (401, 403):
+                          state.pop("initiating", None)
+                          persist_fn(state)
+                          raise RuntimeError(f"youtube_permission_denied_{code}")
+                      raise RuntimeError(f"upload_session_failed_{code}: {raw[:160].decode(errors='ignore')}")
+                  session = next((v for k, v in headers.items() if k.lower() == "location"), None)
+                  if not session or not valid_upload_session(session):
+                      raise RuntimeError("invalid_upload_session_location")
+                  state["sessionUrl"] = session
+                  state.pop("initiating", None)
+                  persist_fn(state)
+                  register_session_fn(session)
+          
+              code, headers, raw = request_fn(
+                  session, "PUT", {**auth, "content-range": f"bytes */{size}", "content-length": "0"}, b"", 60
+              )
+              if code in (200, 201):
+                  vid = json.loads(raw.decode()).get("id")
+                  if not isinstance(vid, str) or len(vid) != 11:
+                      raise RuntimeError("invalid_video_id")
+                  state["videoId"] = vid
+                  persist_fn(state)
+                  return vid
+              if code in (404, 410):
+                  raise RuntimeError("upload_session_expired")
+              if code != 308:
+                  raise RuntimeError(f"upload_probe_http_{code}")
+          
+              offset = 0
+              rng = next((v for k, v in headers.items() if k.lower() == "range"), None)
+              if rng:
+                  offset = int(rng.rsplit("-", 1)[1]) + 1
+          
+              with media_path.open("rb") as fh:
+                  fh.seek(offset)
+                  while offset < size:
+                      chunk = fh.read(8 * 1024 * 1024)
+                      end = offset + len(chunk) - 1
+                      code, _, raw = request_fn(
+                          session,
+                          "PUT",
+                          {**auth, "content-type": "video/mp2t", "content-range": f"bytes {offset}-{end}/{size}"},
+                          chunk,
+                          300,
+                      )
+                      if code in (200, 201):
+                          vid = json.loads(raw.decode()).get("id")
+                          if not isinstance(vid, str) or len(vid) != 11:
+                              raise RuntimeError("invalid_video_id")
+                          state["videoId"] = vid
+                          persist_fn(state)
+                          return vid
+                      if code != 308:
+                          raise RuntimeError(f"upload_chunk_http_{code}")
+                      offset += len(chunk)
+              raise RuntimeError("upload_incomplete")
+          
+          
+          def upload_thumbnail_best_effort(video_id: str, thumb_path: Path, access_token: str, request_fn=http_call) -> bool:
+              if not thumb_path.is_file():
+                  return False
+              data = thumb_path.read_bytes()
+              code, _, _ = request_fn(
+                  f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={urllib.parse.quote(video_id)}&uploadType=media",
+                  "POST",
+                  {"authorization": f"Bearer {access_token}", "content-type": "image/png", "content-length": str(len(data))},
+                  data,
+                  60,
+              )
+              return code in (200, 201)
+          
+          
+          def build_thumbnail(out_png: Path, date_key: str, categories: list[str], logo_path: Path | None, is_test: bool) -> Path | None:
+              mod_path = HERE / "epic-power-hour-thumbnail.py"
+              if not mod_path.is_file():
+                  return None
+              spec = importlib.util.spec_from_file_location("epic_power_hour_thumbnail", mod_path)
+              if not spec or not spec.loader:
+                  return None
+              mod = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              return mod.generate_thumbnail(out_png, date_key, categories, logo_path, is_test=is_test)
+          
+          
+          def retention_cleanup(
+              work_dir: Path,
+              api_url: str,
+              env: dict,
+              retention_hours: float = 3.0,
+              now_ts: float | None = None,
+              dry_run: bool = False,
+              request_fn=http_call,
+          ) -> dict:
+              """Delete ONLY server-confirmed published local files past/within policy; preserve unverified files."""
+              now = time.time() if now_ts is None else now_ts
+              resp = api_post(api_url, {"action": "power_hour_cleanup_authority"}, env, request_fn=request_fn)
+              if resp.get("ok") is not True or not isinstance(resp.get("confirmedSegmentIds"), list):
+                  return {"deleted": [], "retained": [], "overdue": [], "error": "cleanup_authority_unavailable"}
+              confirmed = set(resp["confirmedSegmentIds"])
+              rec_dir = work_dir / "recordings"
+              state_dir = work_dir / "state"
+              deleted, retained, overdue = [], [], []
+              for ts_file in sorted(rec_dir.glob("*.ts")):
+                  if ts_file.is_symlink() or not ts_file.is_file():
+                      continue
+                  seg_id = ts_file.stem
+                  age_sec = max(0.0, now - ts_file.stat().st_mtime)
+                  if seg_id in confirmed:
+                      if not dry_run:
+                          ts_file.unlink(missing_ok=True)
+                          thumb = work_dir / "thumbnails" / f"{seg_id}.png"
+                          thumb.unlink(missing_ok=True)
+                          api_post(api_url, {"action": "power_hour_cleaned", "segmentId": seg_id}, env, request_fn=request_fn)
+                      deleted.append(seg_id)
+                  else:
+                      retained.append(seg_id)
+                      if age_sec > retention_hours * 3600:
+                          overdue.append(seg_id)
+                          log(f"ALERT OVERDUE_UNPUBLISHED {seg_id} age={int(age_sec)}s; kept pending verified publication")
+              return {"deleted": deleted, "retained": retained, "overdue": overdue, "error": None}
+          
+          
+          def reconcile_playlist(api_url: str, env: dict, segment_id: str, video_id: str, state: dict, sf: Path, request_fn=http_call) -> dict:
+              """Retry only playlist membership; never increments upload attempts or starts an upload."""
+              now_ts = time.time()
+              if float(state.get("nextPlaylistTry") or 0) > now_ts:
+                  return {"ok": True, "status": "playlist_backoff_wait", "videoId": video_id}
+              resp = api_post(api_url, {"action": "power_hour_playlist", "segmentId": segment_id, "videoId": video_id}, env, request_fn=request_fn)
+              if resp.get("confirmed") is True:
+                  state["playlistConfirmed"] = True
+                  state.pop("nextPlaylistTry", None)
+                  state.pop("lastPlaylistError", None)
+                  atomic_json(sf, state)
+                  return {"ok": True, "status": "confirmed", "videoId": video_id, "playlistConfirmed": True}
+              state["playlistConfirmed"] = False
+              state["nextPlaylistTry"] = int(now_ts + 300)
+              state["lastPlaylistError"] = str(resp.get("error") or "playlist_pending")[:120]
+              atomic_json(sf, state)
+              return {"ok": True, "status": "confirmed_playlist_pending", "videoId": video_id, "playlistConfirmed": False}
+          
+          
+          def process_recording(
+              work_dir: Path,
+              api_url: str,
+              env: dict,
+              *,
+              chicago_date: str,
+              segment_id: str,
+              media_path: Path,
+              is_test: bool,
+              logo_path: Path | None,
+              now_dt: datetime.datetime | None = None,
+              request_fn=http_call,
+          ) -> dict:
+              """Full validate -> thumbnail -> channel-verified token -> resumable upload -> confirm flow."""
+              now = now_dt or datetime.datetime.now(datetime.timezone.utc)
+              sf = work_dir / "state" / f"{segment_id}.json"
+              state = load_state(sf)
+          
+              if state.get("confirmed") and (is_test or state.get("playlistConfirmed")):
+                  return {"ok": True, "status": "already_confirmed", "videoId": state.get("videoId")}
+              if state.get("confirmed") and state.get("videoId"):
+                  return reconcile_playlist(api_url, env, segment_id, state["videoId"], state, sf, request_fn=request_fn)
+          
+              next_try = float(state.get("nextTry") or 0)
+              if next_try > now.timestamp() and not env.get("POWER_HOUR_FORCE_RETRY"):
+                  return {"ok": False, "status": "backoff_wait", "nextTry": next_try}
+          
+              reg = api_post(
+                  api_url,
+                  {"action": "power_hour_register", "chicagoDate": chicago_date, "segmentId": segment_id, "isTest": is_test},
+                  env,
+                  request_fn=request_fn,
+              )
+              if reg.get("ok") is not True:
+                  return {"ok": False, "status": "register_refused", "error": reg.get("error")}
+              if reg.get("status") == "published" and reg.get("videoId"):
+                  state["videoId"] = reg["videoId"]
+                  state["confirmed"] = True
+                  state["playlistConfirmed"] = bool(is_test or reg.get("playlistItemId"))
+                  atomic_json(sf, state)
+                  if state["playlistConfirmed"]:
+                      return {"ok": True, "status": "already_confirmed", "videoId": reg["videoId"]}
+                  return reconcile_playlist(api_url, env, segment_id, reg["videoId"], state, sf, request_fn=request_fn)
+          
+              cached_probe = state.get("probe") if isinstance(state.get("probe"), dict) else None
+              if cached_probe and int(cached_probe.get("fileSizeBytes") or -1) == media_path.stat().st_size:
+                  probe = cached_probe
+              else:
+                  probe = probe_media(media_path)
+                  state["probe"] = probe
+                  atomic_json(sf, state)
+              val_ok, alert_code, reason = validate_probe(probe, is_test=is_test)
+              api_post(api_url, {"action": "power_hour_validate", "segmentId": segment_id, "probe": probe}, env, request_fn=request_fn)
+              if not val_ok:
+                  api_post(
+                      api_url,
+                      {
+                          "action": "power_hour_alert",
+                          "chicagoDate": chicago_date,
+                          "segmentId": segment_id,
+                          "alertCode": alert_code or "partial_recording",
+                          "message": reason or "Media validation failed",
+                      },
+                      env,
+                      request_fn=request_fn,
+                  )
+                  return {"ok": False, "status": "validation_failed", "alertCode": alert_code, "reason": reason, "probe": probe}
+          
+              # Respect 13:30 CT target publish time for non-test daily episodes.
+              target_publish_iso = reg.get("targetPublishAt")
+              if not is_test and target_publish_iso:
+                  target_dt = datetime.datetime.fromisoformat(str(target_publish_iso).replace("Z", "+00:00"))
+                  if now < target_dt:
+                      return {"ok": True, "status": "waiting_target_publish", "targetPublishAt": target_publish_iso, "probe": probe}
+          
+              thumb_path = work_dir / "thumbnails" / f"{segment_id}.png"
+              categories = reg.get("categories") if isinstance(reg.get("categories"), list) else []
+              built_thumb = build_thumbnail(thumb_path, chicago_date, categories, logo_path, is_test=is_test)
+          
+              if not state.get("videoId"):
+                  tok = api_post(api_url, {"action": "power_hour_token", "segmentId": segment_id}, env, request_fn=request_fn)
+                  if tok.get("ok") is not True or tok.get("channelId") != TARGET_CHANNEL_ID or not tok.get("accessToken"):
+                      err = str(tok.get("error") or "token_denied")
+                      _record_failure(api_url, env, segment_id, state, sf, err, now.timestamp(), request_fn)
+                      return {"ok": False, "status": "token_denied", "error": err}
+                  access_token = tok["accessToken"]
+                  meta = {
+                      "snippet": {
+                          "title": reg["title"],
+                          "description": reg["description"],
+                          "categoryId": str(reg.get("categoryId") or "24"),
+                          "tags": reg.get("tags") or [],
+                      },
+                      "status": {
+                          "privacyStatus": "private" if is_test else reg.get("visibility", "private"),
+                          "selfDeclaredMadeForKids": False,
+                      },
+                  }
+                  try:
+                      video_id = resumable_upload(
+                          media_path,
+                          meta,
+                          state,
+                          lambda s: atomic_json(sf, s),
+                          access_token,
+                          lambda u: api_post(api_url, {"action": "power_hour_session", "segmentId": segment_id, "sessionUrl": u}, env, request_fn=request_fn),
+                          request_fn=request_fn,
+                      )
+                  except Exception as exc:
+                      _record_failure(api_url, env, segment_id, state, sf, str(exc)[:280], now.timestamp(), request_fn)
+                      return {"ok": False, "status": "upload_failed", "error": str(exc)[:280]}
+                  thumb_ok = upload_thumbnail_best_effort(video_id, built_thumb, access_token, request_fn=request_fn) if built_thumb else False
+              else:
+                  video_id = state["videoId"]
+                  thumb_ok = bool(state.get("thumbnailUploaded"))
+          
+              state["thumbnailUploaded"] = thumb_ok
+              atomic_json(sf, state)
+          
+              confirm = api_post(
+                  api_url,
+                  {"action": "power_hour_uploaded", "segmentId": segment_id, "videoId": video_id, "thumbnailUploaded": thumb_ok, "clientVersion": RECORDER_VERSION},
+                  env,
+                  request_fn=request_fn,
+              )
+              if confirm.get("confirmed") is True:
+                  state["confirmed"] = True
+                  state["playlistConfirmed"] = bool(is_test or confirm.get("playlistConfirmed"))
+                  atomic_json(sf, state)
+                  if not state["playlistConfirmed"]:
+                      return reconcile_playlist(api_url, env, segment_id, video_id, state, sf, request_fn=request_fn)
+                  return {"ok": True, "status": "confirmed", "videoId": video_id, "thumbnailUploaded": thumb_ok, "probe": probe, "playlistConfirmed": True}
+              err = str(confirm.get("error") or "confirmation_pending")
+              _record_failure(api_url, env, segment_id, state, sf, err, now.timestamp(), request_fn)
+              return {"ok": False, "status": "confirmation_pending", "videoId": video_id, "error": err}
+          
+          
+          def _record_failure(api_url, env, segment_id, state, sf, msg, now_ts, request_fn):
+              attempts = int(state.get("attempts") or 0) + 1
+              backoff = min(3600, 120 * (2 ** max(0, attempts - 1)))
+              state["attempts"] = attempts
+              state["nextTry"] = int(now_ts + backoff)
+              state["lastError"] = msg
+              atomic_json(sf, state)
+              try:
+                  api_post(api_url, {"action": "power_hour_failed", "segmentId": segment_id, "error": msg[:280]}, env, request_fn=request_fn)
+              except Exception:
+                  pass
+          
+          
+          def heartbeat_loop(work_dir: Path, api_url: str, env: dict, runtime: dict, stop: threading.Event) -> None:
+              """Independent heartbeat/watchdog remains live during capture, probing and upload."""
+              previous_disk = None
+              while not stop.is_set():
+                  now_chi = datetime.datetime.now(CHICAGO)
+                  date_key = now_chi.strftime("%Y-%m-%d")
+                  free_mb = int(shutil.disk_usage(work_dir).free / 1048576)
+                  health = disk_status(free_mb)
+                  if health != previous_disk:
+                      if health != "ok":
+                          log(f"ALERT DISK_{health.upper()} {free_mb} MB free; thresholds warning=10240 critical=5120")
+                      previous_disk = health
+                  try:
+                      api_post(api_url, {
+                          "action": "power_hour_status",
+                          "recorder": {
+                              "state": runtime.get("state", "idle"),
+                              "host": env.get("HOST_LABEL", "ovh-power-hour"),
+                              "chicagoDate": date_key,
+                              "diskFreeMb": free_mb,
+                              "diskStatus": health,
+                              "retainedFiles": len(list((work_dir / "recordings").glob("*.ts"))),
+                              "version": RECORDER_VERSION,
+                              "watchdog": "systemd" if env.get("NOTIFY_SOCKET") else "internal",
+                          },
+                      }, env)
+                  except Exception as exc:
+                      log(f"status heartbeat failed: {exc}")
+                  try:
+                      sd_notify("WATCHDOG=1")
+                  except OSError as exc:
+                      log(f"watchdog notification failed: {exc}")
+                  stop.wait(30)
+          
+          
+          def daemon_loop(work_dir: Path, api_url: str, input_url: str, logo_path: Path | None, env: dict):
+              (work_dir / "recordings").mkdir(parents=True, exist_ok=True)
+              (work_dir / "state").mkdir(parents=True, exist_ok=True)
+              lock_file = work_dir / "state" / "power-hour.lock"
+              runtime = {"state": "starting"}
+              stop = threading.Event()
+              with lock_file.open("a+") as lk:
+                  fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                  heartbeat = threading.Thread(target=heartbeat_loop, args=(work_dir, api_url, env, runtime, stop), daemon=True)
+                  heartbeat.start()
+                  sd_notify("READY=1")
+                  try:
+                      while True:
+                          now_chi = datetime.datetime.now(CHICAGO)
+                          date_key = now_chi.strftime("%Y-%m-%d")
+                          win = chicago_noon_window(date_key)
+                          seg_id = win["segmentId"]
+                          out_ts = work_dir / "recordings" / f"{seg_id}.ts"
+                          free_mb = int(shutil.disk_usage(work_dir).free / 1048576)
+          
+                          # Capture exactly once during 12:00-13:00 America/Chicago. Critical
+                          # disk only pauses this sidecar; it never stops the live encoder.
+                          if win["windowStart"] <= now_chi < win["windowEnd"] and not out_ts.is_file():
+                              if disk_status(free_mb) == "critical":
+                                  runtime["state"] = "error"
+                                  log("ALERT DISK_CRITICAL capture deferred; live broadcast untouched")
+                              else:
+                                  remaining = max(1, int((win["windowEnd"] - now_chi).total_seconds()))
+                                  runtime["state"] = "recording"
+                                  log(f"starting noon-hour capture {seg_id} for {remaining}s")
+                                  try:
+                                      capture_stream(input_url, remaining, out_ts)
+                                  except Exception as exc:
+                                      runtime["state"] = "error"
+                                      log(f"capture failed: {exc}")
+                                      try:
+                                          api_post(api_url, {"action": "power_hour_alert", "chicagoDate": date_key, "segmentId": seg_id, "alertCode": "missed_recording", "message": str(exc)[:280]}, env)
+                                      except Exception:
+                                          pass
+          
+                          for ts_file in sorted((work_dir / "recordings").glob("*.ts")):
+                              runtime["state"] = "validating"
+                              sid = ts_file.stem
+                              is_t = sid.startswith("test-")
+                              cdate = f"{sid.removeprefix('test-')[:4]}-{sid.removeprefix('test-')[4:6]}-{sid.removeprefix('test-')[6:8]}"
+                              res = process_recording(work_dir, api_url, env, chicago_date=cdate, segment_id=sid, media_path=ts_file, is_test=is_t, logo_path=logo_path)
+                              log(f"process {sid}: {res.get('status')} {res.get('videoId') or res.get('error') or ''}".strip())
+          
+                          runtime["state"] = "idle"
+                          retention_cleanup(work_dir, api_url, env, retention_hours=float(env.get("POWER_HOUR_RETENTION_HOURS", "3")))
+                          stop.wait(30)
+                  finally:
+                      stop.set()
+                      heartbeat.join(timeout=2)
+          
+          
+          def main():
+              ap = argparse.ArgumentParser(description="EPIC Trivia Power Hour standalone noon-hour recorder/publisher")
+              ap.add_argument("--work-dir", default=os.environ.get("POWER_HOUR_DIR", "/srv/epic-power-hour"))
+              ap.add_argument("--api-url", default=os.environ.get("POWER_HOUR_API_URL", "https://epiccontentcreatorgrants.org/api/public/fgbears/archive"))
+              ap.add_argument("--input-url", default=os.environ.get("POWER_HOUR_INPUT_URL", "udp://0.0.0.0:5005"))
+              ap.add_argument("--logo", default=os.environ.get("POWER_HOUR_LOGO_PATH", "/opt/epic-power-hour/epic-logo.png"))
+              ap.add_argument("--private-test", action="store_true", help="Run one verified private test capture+upload")
+              ap.add_argument("--duration", type=int, default=30, help="Duration in seconds for --private-test (15-120)")
+              ap.add_argument("--source-file", default="", help="Optional existing MPEG-TS file for --private-test")
+              args = ap.parse_args()
+          
+              work_dir = Path(args.work_dir)
+              logo = Path(args.logo) if args.logo else None
+              if args.private_test:
+                  now_chi = datetime.datetime.now(CHICAGO)
+                  date_key = now_chi.strftime("%Y-%m-%d")
+                  seg_id = f"test-{now_chi.strftime('%Y%m%dT%H%M%S%z')}"
+                  out_ts = work_dir / "recordings" / f"{seg_id}.ts"
+                  if args.source_file:
+                      out_ts.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(args.source_file, out_ts)
+                  else:
+                      dur = max(MIN_TEST_DURATION_SEC, min(120, args.duration))
+                      capture_stream(args.input_url, dur, out_ts)
+                  res = process_recording(work_dir, args.api_url, dict(os.environ), chicago_date=date_key, segment_id=seg_id, media_path=out_ts, is_test=True, logo_path=logo)
+                  print(json.dumps(res, indent=2))
+                  sys.exit(0 if res.get("ok") else 1)
+          
+              daemon_loop(work_dir, args.api_url, args.input_url, logo, dict(os.environ))
+          
+          
+          if __name__ == "__main__":
+              main()
+          RECORDER
+          cat > "$stage/daily.py" <<'DAILY'
+          import datetime as dt
+          import importlib.util
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("recorder","/opt/epic-power-hour/epic-power-hour-recorder.py")
+          rec=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(rec)
+          work=Path("/srv/epic-power-hour")
+          out=work/"recordings"
+          out.mkdir(exist_ok=True)
+          (work/"state").mkdir(exist_ok=True)
+          env=dict(os.environ)
+          api="https://epiccontentcreatorgrants.org/api/public/fgbears/archive"
+          now=dt.datetime.now(rec.CHICAGO)
+          day=now.date().isoformat()
+          win=rec.chicago_noon_window(day)
+          holds=work/"archive-hold"
+          def status(state):
+              free=rec.shutil.disk_usage(work).free//1048576
+              rec.api_post(api,{"action":"power_hour_status","recorder":{"state":state,"host":"ovh-epic-noon","chicagoDate":day,"diskFreeMb":free,"diskStatus":rec.disk_status(free),"retainedFiles":len(list(out.glob("*.ts"))),"version":rec.RECORDER_VERSION}},env)
+          def process(file,date,test):
+              result=rec.process_recording(work,api,env,chicago_date=date,segment_id=file.stem,media_path=file,is_test=test,logo_path=Path("/opt/epic-power-hour/epic-logo.png"))
+              print(json.dumps({k:result[k] for k in ("status","videoId") if k in result}),flush=True)
+          status("idle")
+          for folder in sorted(holds.glob("20*")):
+              date=folder.name
+              try: w=rec.chicago_noon_window(date)
+              except ValueError: continue
+              if now<w["windowEnd"]: continue
+              sid=w["segmentId"]
+              target=out/(sid+".ts")
+              if target.exists() or rec.load_state(work/"state"/(sid+".json")).get("confirmed"): continue
+              expected=[folder/("live-"+(w["windowStart"]+dt.timedelta(minutes=i*10)).strftime("%Y%m%d-%H%M%S-%z")+".ts") for i in range(6)]
+              if not all(f.is_file() for f in expected):
+                  print("Incomplete protected archive",date,flush=True)
+                  continue
+              try:
+                  for f in expected:
+                      pr=rec.probe_media(f)
+                      if not pr.get("audioVerified") or not pr.get("videoVerified") or not 595<=pr.get("durationSeconds",0)<=605 or pr.get("timelineGapCount",0):
+                          raise RuntimeError("invalid archive segment "+f.name)
+                  listing=work/"state"/("inputs-"+date+".txt")
+                  listing.write_text("".join("file "+str(f)+"\n" for f in expected))
+                  part=target.with_suffix(".part")
+                  status("recording")
+                  subprocess.run(["ffmpeg","-nostdin","-loglevel","error","-y","-f","concat","-safe","0","-i",str(listing),"-t","3600","-map","0:v:0","-map","0:a:0","-c","copy","-f","mpegts",str(part)],check=True,timeout=240)
+                  probe=rec.probe_media(part)
+                  good,_,reason=rec.validate_probe(probe,False)
+                  if not good or probe.get("durationSeconds",0)<3590: raise RuntimeError(reason or "short assembled recording")
+                  part.replace(target)
+                  print("Assembled verified archive",date,flush=True)
+              except Exception as e:
+                  print("Archive assembly failed",date,type(e).__name__,flush=True)
+                  rec.api_post(api,{"action":"power_hour_alert","chicagoDate":date,"segmentId":sid,"alertCode":"partial_recording","message":"Protected archive assembly failed; source retained"},env)
+          for file in sorted(out.glob("*.ts")):
+              test=file.name.startswith("test-")
+              if not test and env.get("EPIC_NOON_PUBLIC_ARMED")!="yes": continue
+              try:
+                  date=dt.datetime.strptime(file.stem.removeprefix("test-")[:8],"%Y%m%d").date().isoformat()
+                  process(file,date,test)
+              except Exception as e: print("Processing failed",file.stem,type(e).__name__,flush=True)
+          result=rec.retention_cleanup(work,api,env,retention_hours=3)
+          # Release protected source only after the authoritative cleanup receipt.
+          authority=rec.api_post(api,{"action":"power_hour_cleanup_authority"},env)
+          if authority.get("ok") is True:
+              for folder in holds.glob("20*"):
+                  try: sid=rec.chicago_noon_window(folder.name)["segmentId"]
+                  except ValueError: continue
+                  if sid in authority.get("confirmedSegmentIds",[]):
+                      for f in folder.glob("live-*.ts"): f.unlink()
+                      try: folder.rmdir()
+                      except OSError: pass
+          status("idle")
+          DAILY
+          cat > "$stage/preserve.py" <<'PRESERVE'
+          #!/usr/bin/python3
+          import datetime as dt
+          import os
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          root=Path("/srv/cnt-archive/rolling")
+          hold=Path("/srv/epic-power-hour/archive-hold")
+          hold.mkdir(parents=True,exist_ok=True)
+          now=dt.datetime.now(ZoneInfo("America/Chicago"))
+          for f in root.glob("live-*.ts"):
+              try: stamp=dt.datetime.strptime(f.stem,"live-%Y%m%d-%H%M%S-%z")
+              except ValueError: continue
+              if stamp.hour!=12 or stamp.minute%10!=0 or stamp.second!=0 or now<stamp+dt.timedelta(minutes=10,seconds=20): continue
+              d=hold/stamp.date().isoformat()
+              d.mkdir(exist_ok=True)
+              try: os.link(f,d/f.name)
+              except FileExistsError: pass
+              except FileNotFoundError: pass
+          PRESERVE
+          python3 -m py_compile "$stage/"*.py
+          tar -C "$stage" -czf "$stage/package.tgz" epic-power-hour-recorder.py daily.py preserve.py
+          scp -q -i ~/.ssh/ovh "$stage/package.tgz" ubuntu@40.160.144.185:~/epic-noon-v2.tgz
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          stage=$(mktemp -d)
+          tar xzf /home/ubuntu/epic-noon-v2.tgz -C "$stage"
+          python3 -m py_compile "$stage/"*.py
+          systemctl stop epic-power-hour.timer
+          trap 'systemctl start epic-power-hour.timer' EXIT
+          if systemctl is-active --quiet epic-power-hour.service; then echo "Publisher busy; no install performed"; exit 1; fi
+          backup=/opt/epic-power-hour/backup-20261203
+          install -d -m 700 "$backup"
+          for f in daily.py epic-power-hour-recorder.py; do test -e "$backup/$f" || cp -p "/opt/epic-power-hour/$f" "$backup/$f"; done
+          install -d -m 700 /srv/epic-power-hour/archive-hold/2026-12-03
+          for f in /srv/cnt-archive/.epic-noon-hold-20261203/rolling/*.ts; do test -f "$f" || continue; dest=/srv/epic-power-hour/archive-hold/2026-12-03/${f##*/}; test -e "$dest" || ln "$f" "$dest"; done
+          install -m 644 "$stage/daily.py" "$stage/epic-power-hour-recorder.py" /opt/epic-power-hour/
+          install -m 755 "$stage/preserve.py" /opt/epic-power-hour/preserve.py
+          install -d /etc/systemd/system/epic-power-hour.service.d
+          printf '[Service]\nExecStartPre=/usr/bin/python3 /opt/epic-power-hour/preserve.py\n' > /etc/systemd/system/epic-power-hour.service.d/archive-hold.conf
+          systemctl daemon-reload
+          systemctl enable epic-power-hour.timer
+          systemctl start epic-power-hour.timer
+          systemctl start --no-block epic-power-hour.service
+          grep '^RECORDER_VERSION' /opt/epic-power-hour/epic-power-hour-recorder.py
+          find /srv/epic-power-hour/archive-hold -type f -printf '%f %s\n' | sort
+          systemctl is-active epic-power-hour.timer
+          REMOTE
