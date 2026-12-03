@@ -1,4 +1,4 @@
-name: EPIC noon recorder diagnostics and archive protection
+name: EPIC noon recorder inspect actual production wrapper
 on:
   push:
     branches: [main]
@@ -36,7 +36,10 @@ jobs:
           systemctl cat epic-power-hour.timer
           systemctl cat epic-power-hour.service | grep -E '^(Type|ExecStart|Restart|WatchdogSec|ReadWritePaths|EnvironmentFile)=' | sed -E 's/(--[^ ]*(key|token|secret)[^ ]* ).*/\1[redacted]/I'
           ls -l /opt/epic-power-hour /srv/epic-power-hour/recordings /srv/epic-power-hour/recovered
-          grep -n 'RECORDER_VERSION' /opt/epic-power-hour/epic-power-hour-recorder.py || true
-          command -v ffmpeg ffprobe || true
-          df -BM --output=avail /srv/epic-power-hour
+          printf '\nDaily wrapper (source only, no environment values):\n'
+          cat /opt/epic-power-hour/daily.py
+          printf '\nContainer wrapper (source only):\n'
+          cat /opt/epic-power-hour/run
+          printf '\nRecent scheduler outcome:\n'
+          journalctl -u epic-power-hour.service --since '2026-12-03 17:55 UTC' --no-pager -o cat | grep -Ei 'error|traceback|noon|capture|archive|missing|failed|exception|publish|record' | sed -E 's#https?://[^ ]+#[url redacted]#g; s#(Bearer|access_token|sessionUrl|x-fgb-archive-key)[=: ]+[^ ]+#\1 [redacted]#Ig' | tail -40
           REMOTE
