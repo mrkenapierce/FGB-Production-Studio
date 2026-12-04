@@ -1,0 +1,77 @@
+name: EPIC OVH Storage Audit 2026-12-04
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-ovh-storage-audit-20261204.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: epic-ovh-storage-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Read-only low-priority disk inventory
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          date -u
+          echo FILESYSTEMS
+          df -B1 -T / /srv/cnt-archive/rolling /srv/epic-power-hour /var/lib/docker
+          df -i / /srv/cnt-archive/rolling /srv/epic-power-hour /var/lib/docker
+          echo TOP_LEVEL_ALLOCATED_BYTES
+          timeout 90 nice -n 19 ionice -c 3 du -x -B1 -d1 / 2>/dev/null | sort -n || true
+          for d in /srv /srv/cnt-archive /srv/epic-power-hour /srv/fgb-archive /var /var/lib /var/log /var/cache /tmp /var/tmp; do
+            if [[ -d "$d" ]]; then
+              echo "TOTALS $d"
+              timeout 45 nice -n 19 ionice -c 3 du -x -B1 -d1 "$d" 2>/dev/null | sort -n | tail -20 || true
+            fi
+          done
+          echo ROLLING_SEGMENTS
+          find /srv/cnt-archive/rolling -maxdepth 1 -type f -name 'live-*.ts' -printf '%s\n' | awk '{n++;b+=$1} END {printf "segments=%d apparent_bytes=%.0f\n",n,b}'
+          echo PROTECTED_SEGMENTS
+          find /srv/epic-power-hour/archive-hold -type f -name '*.ts' -printf '%s %n\n' | awk '{n++;b+=$1;if($2>1)h++} END {printf "segments=%d apparent_bytes=%.0f hardlinked=%d\n",n,b,h}'
+          echo JOURNAL
+          journalctl --disk-usage
+          echo DOCKER_STORAGE
+          timeout 35 docker system df || true
+          echo DELETED_OPEN_FILE_BYTES
+          python3 - <<'PY'
+          import os,stat
+          seen={}
+          for pid in os.listdir('/proc'):
+              if not pid.isdecimal(): continue
+              try: fds=os.listdir('/proc/'+pid+'/fd')
+              except OSError: continue
+              for fd in fds:
+                  p='/proc/'+pid+'/fd/'+fd
+                  try:
+                      if not os.readlink(p).endswith(' (deleted)'): continue
+                      s=os.stat(p)
+                      if stat.S_ISREG(s.st_mode): seen[(s.st_dev,s.st_ino)]=s.st_blocks*512
+                  except OSError: pass
+          print('unique_deleted_open_files=',len(seen),'allocated_bytes=',sum(seen.values()))
+          PY
+          echo TIMERS
+          for u in epic-noon-preserve epic-power-hour epic-archive-cleanup-cnt fgb-storage-health; do
+            printf '%s ' "$u"; systemctl is-active "$u.timer" || true
+            systemctl show "$u.service" -p Result -p ExecMainExitTimestamp --no-pager || true
+          done
+          echo CAPTURE_STATUS
+          docker inspect -f '{{.Name}} {{.State.Status}} {{.State.StartedAt}}' epic-cnt-capture epic-cnt-archive-worker
+          echo AUDIT_COMPLETE_READ_ONLY
+          REMOTE
