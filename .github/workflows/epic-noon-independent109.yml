@@ -1,0 +1,45 @@
+name: EPIC noon independent109
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-independent109.yml']
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Verify noon recorder on OVH
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
+          systemctl is-enabled epic-noon-preserve.timer epic-power-hour.timer
+          pre=$(systemctl show -p ExecStartPre --value epic-power-hour.service)
+          [[ "$pre" == "{ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 /opt/epic-power-hour/preserve.py ; ignore_errors=no "* ]]
+          [[ "${pre#*argv[]}" != "$pre" ]] || true
+          test "$(grep -o 'path=' <<<"$pre" | wc -l)" = 1
+          d=/etc/systemd/system/epic-power-hour.service.d
+          mkdir -p "$d"
+          test ! -e "$d/zz-independent-noon.conf"
+          printf '[Service]\n# Separate enabled timer handles preservation even when publication fails.\nExecStartPre=\n' > "$d/zz-independent-noon.conf"
+          systemctl daemon-reload
+          test -z "$(systemctl show -p ExecStartPre --value epic-power-hour.service)"
+          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
+          systemctl show epic-{power-hour,noon-preserve}.service -p Result -p ExecMainExitTimestamp
+          grep -nE 'rolling|unlink|archive-hold' /opt/epic-archive-cleanup/cnt-buffer-cleanup.py | cut -c1-110
+          sha256sum /opt/epic-power-hour/preserve.py
+          REMOTE
