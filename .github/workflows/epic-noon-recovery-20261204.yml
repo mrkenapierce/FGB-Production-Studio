@@ -1,0 +1,84 @@
+name: EPIC noon emergency preservation and recovery
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-recovery-20261204.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: epic-noon-emergency-recovery
+  cancel-in-progress: false
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Preserve noon footage and inspect production
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          root=/srv/cnt-archive/rolling
+          hold=/srv/epic-power-hour/archive-hold
+          for day in 2026-12-03 2026-12-04; do
+            compact=$(date -d "$day" +%Y%m%d)
+            install -d -m 700 "$hold/$day"
+            for f in "$root"/live-"$compact"-12????--0600.ts /srv/cnt-archive/.epic-noon-hold-"$compact"/rolling/live-"$compact"-12????--0600.ts; do
+              test -f "$f" || continue
+              dest="$hold/$day/${f##*/}"
+              test -e "$dest" || ln -- "$f" "$dest" || cp --reflink=auto -- "$f" "$dest"
+            done
+          done
+          echo 'PROTECTED FILES'
+          find "$hold" -maxdepth 2 -type f -printf '%P %s\n' | sort
+          df -m /srv/epic-power-hour
+          echo 'UNIT STATE BEFORE'
+          systemctl show epic-power-hour.service -p ActiveState -p SubState -p Result -p ExecMainStatus -p Type -p User -p Group -p ProtectSystem -p ReadWritePaths
+          systemctl list-timers epic-power-hour.timer --all --no-pager
+          systemctl cat epic-power-hour.timer
+          systemctl cat epic-power-hour.service | grep -E '^(Type|ExecStart|Restart|WatchdogSec|ReadWritePaths|EnvironmentFile|User|Group|ProtectSystem)=' | sed -E 's/(--[^ ]*(key|token|secret)[^ ]* ).*/\1[redacted]/I'
+          echo 'RECENT UNIT ERRORS'
+          journalctl -u epic-power-hour.service --since '2026-12-03 21:03 UTC' --no-pager -o cat | grep -Ei 'error|traceback|noon|capture|archive|missing|failed|exception|publish|record|permission|denied' | sed -E 's#https?://[^ ]+#[url redacted]#g; s#(Bearer|access_token|sessionUrl|x-fgb-archive-key)[=: ]+[^ ]+#\1 [redacted]#Ig' | tail -65 || true
+          echo 'RECORDER FILES'
+          ls -ld /opt/epic-power-hour /srv/epic-power-hour/recordings /srv/epic-power-hour/state
+          find /srv/epic-power-hour/recordings /srv/epic-power-hour/recovered -maxdepth 1 -type f -printf '%f %s\n' | sort || true
+          echo 'INDEPENDENT ARCHIVE PROTECTION'
+          test -f /opt/epic-power-hour/preserve.py
+          python3 -m py_compile /opt/epic-power-hour/preserve.py
+          /usr/bin/python3 /opt/epic-power-hour/preserve.py
+          cat > /etc/systemd/system/epic-noon-preserve.service <<'UNIT'
+          [Unit]
+          Description=Protect completed EPIC noon archive segments independently of publisher
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/bin/python3 /opt/epic-power-hour/preserve.py
+          UNIT
+          cat > /etc/systemd/system/epic-noon-preserve.timer <<'UNIT'
+          [Unit]
+          Description=Protect EPIC noon archive segments each minute
+          [Timer]
+          OnCalendar=*-*-* *:*:15
+          AccuracySec=5s
+          Persistent=true
+          Unit=epic-noon-preserve.service
+          [Install]
+          WantedBy=timers.target
+          UNIT
+          systemctl daemon-reload
+          systemctl enable --now epic-noon-preserve.timer
+          systemctl start epic-noon-preserve.service
+          systemctl enable --now epic-power-hour.timer
+          systemctl reset-failed epic-power-hour.service || true
+          systemctl start --no-block epic-power-hour.service
+          echo 'UNIT STATE AFTER'
+          systemctl list-timers epic-noon-preserve.timer epic-power-hour.timer --all --no-pager
+          systemctl show epic-power-hour.service -p ActiveState -p SubState -p Result
+          REMOTE
