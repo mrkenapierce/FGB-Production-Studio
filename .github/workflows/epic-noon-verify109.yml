@@ -1,0 +1,39 @@
+name: EPIC noon verify109
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-verify109.yml']
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Verify noon recorder on OVH
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/epic-power-hour
+          ls -1
+          for u in epic-noon-preserve epic-power-hour; do
+          systemctl is-enabled "$u.timer"
+          systemctl show "$u.service" -p Result -p ExecMainExitTimestamp -p Requires -p ExecStartPre | sed 's/argv\[\].*//'
+          systemctl cat "$u.timer" | grep -E 'On|Persistent'
+          done
+          find /srv/epic-power-hour/archive-hold -type f -name '*.ts' -printf '%h\n' | sort | uniq -c | tail
+          grep -nEi 'unlink|rmtree|retry|verified|privacyStatus|processingStatus|archive-hold|published|def ' daily.py | grep -viE 'secret|token|password|authorization' | cut -c1-150
+          systemctl cat epic-archive-cleanup-cnt.service | grep '^ExecStart=' | cut -d' ' -f1
+          REMOTE
