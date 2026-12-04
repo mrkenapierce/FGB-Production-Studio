@@ -1,0 +1,43 @@
+name: EPIC OVH Routine Journal Maintenance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-ovh-journal-maintenance-20261204.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Prepare existing OVH connection
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Standard archived system journal retention only
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          before=$(df -B1 --output=avail / | tail -1)
+          capture=$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-capture)
+          worker=$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-archive-worker)
+          echo BEFORE_FREE_BYTES="$before"
+          journalctl --disk-usage
+          journalctl --vacuum-time=14d
+          journalctl --disk-usage
+          after=$(df -B1 --output=avail / | tail -1)
+          echo AFTER_FREE_BYTES="$after"
+          echo NET_FREE_BYTES_CHANGE="$((after-before))"
+          test "$capture" = "$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-capture)"
+          test "$worker" = "$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-archive-worker)"
+          echo CAPTURE_AND_WORKER_UNCHANGED
+          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
+          REMOTE
