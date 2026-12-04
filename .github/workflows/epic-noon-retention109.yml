@@ -1,0 +1,35 @@
+name: EPIC noon retention109
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-retention109.yml']
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Verify noon recorder on OVH
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/epic-power-hour
+          nl -ba daily.py | tail -65 | grep -viE 'secret|token|password|authorization|api.key|https:|bearer' | cut -c1-190
+          grep -nEi 'unlink|rmtree|privacyStatus|processingStatus|verified|retry|published' epic-power-hour-recorder.py | grep -viE 'secret|token|password|authorization|api.key|https:|bearer' | tail -40 | cut -c1-160
+          systemctl show epic-power-hour.service -p ExecStartPre | cut -c1-115
+          systemctl show epic-{power-hour,noon-preserve}.service -p Result -p ExecMainExitTimestamp
+          systemctl cat epic-archive-cleanup-cnt.service | grep '^ExecStart=' | cut -d' ' -f1-2
+          REMOTE
