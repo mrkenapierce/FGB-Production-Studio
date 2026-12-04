@@ -1,0 +1,44 @@
+name: EPIC noon proof109
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-noon-proof109.yml']
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Verify noon recorder on OVH
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          for u in epic-noon-preserve epic-power-hour; do
+          systemctl is-enabled "$u.timer"
+          systemctl is-active "$u.timer"
+          for i in {1..20}; do
+           stamp=$(systemctl show "$u.service" -p ExecMainExitTimestamp --value)
+           if [[ -n "$stamp" ]] && (( $(date -d "$stamp" +%s) > $(date -d '2026-12-04 21:11:55 UTC' +%s) )); then break; fi
+           sleep 8
+          done
+          systemctl show "$u.service" -p Result -p ExecMainExitTimestamp -p ExecStartPre -p ExecMainStatus
+          test "$(systemctl show "$u.service" -p Result --value)" = success
+          done
+          systemctl list-timers 'epic-noon*' 'epic-power*' --no-pager
+          find /srv/epic-power-hour/archive-hold/2026-12-04 -name '*.ts' | wc -l
+          sed -n '26,63p' /opt/epic-archive-cleanup/cnt-buffer-cleanup.py | grep -viE 'secret|token|password|authorization|api.key|https:|bearer'
+          grep -nEi 'retry|next_try|attempt' /opt/epic-power-hour/epic-power-hour-recorder.py | tail -22
+          REMOTE
