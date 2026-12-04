@@ -1,0 +1,74 @@
+name: EPIC OVH Retention Diagnosis and Safe Cache Cleanup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/epic-ovh-retention-diagnosis-20261204.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Prepare protected OVH SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ovh
+          chmod 600 ~/.ssh/ovh
+          ssh-keyscan -T 8 -H 40.160.144.185 > ~/.ssh/known_hosts 2>/dev/null
+      - name: Diagnose retention and reclaim only system download cache
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ovh ubuntu@40.160.144.185 'sudo bash -s' <<'REMOTE'
+          set -euo pipefail
+          before=$(df -B1 --output=avail / | tail -1)
+          capture=$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-capture)
+          worker=$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-archive-worker)
+          echo BEFORE_FREE_BYTES="$before"
+          python3 - <<'PY'
+          import json,os,time,collections
+          from pathlib import Path
+          root=Path('/srv/cnt-archive')
+          state=root/'state'
+          for p in [state/'cleanup-status.json',Path('/var/lib/fgb-storage-health/status.json')]:
+              try:
+                  d=json.loads(p.read_text())
+                  print(p, {k:v for k,v in d.items() if k in ['channel','mode','deleted_count','deleted_bytes','protected_count','pending_windows','error','severity','freeGb','cleanerExitCode','checkedAt'] and (not isinstance(v,str) or not any(x in v.lower() for x in ['http','token','secret','authorization','password','bearer']))})
+              except (OSError,ValueError): print(p,'unavailable')
+          now=time.time()
+          buckets=collections.defaultdict(lambda:[0,0])
+          for p in (root/'rolling').glob('live-*.ts'):
+              if not p.is_file() or p.is_symlink(): continue
+              s=p.stat()
+              h=(now-s.st_mtime)/3600
+              key='0-3h' if h<3 else '3-6h' if h<6 else '6-24h' if h<24 else '24h+'
+              buckets[key][0]+=1; buckets[key][1]+=s.st_blocks*512
+          print('rolling_by_age',dict(buckets))
+          for p in state.iterdir():
+              if p.is_file() and not p.is_symlink() and any(x in p.name.lower() for x in ['hold','cleanup','retention']):
+                  s=p.stat(); print('state_metadata',p.name,'age_seconds',int(now-s.st_mtime),'bytes',s.st_size)
+          for d in ['dependencies','episode_hold','daily_hold']:
+              p=state/d
+              if p.is_dir():
+                  fs=[x for x in p.iterdir() if x.is_file() and not x.is_symlink()]
+                  print('state_dir',d,'files',len(fs),'latest_age_seconds',int(now-max((x.stat().st_mtime for x in fs),default=0)))
+          print('state_children',[(p.name,p.is_dir()) for p in state.iterdir() if p.is_dir()])
+          PY
+          echo CLEANUP_SERVICE_SAFE_ERROR_CLASS
+          journalctl -u epic-archive-cleanup-cnt.service -n 35 --no-pager -o cat | python3 -c 'import sys; s=sys.stdin.read().lower(); print({k:s.count(k) for k in ["stale","missing","hold","timeout","401","403","500","error","failed","lock","dependency","ffprobe","permission","no space","signature"]})'
+          echo TIMER_CONFIG
+          systemctl show epic-archive-cleanup-cnt.timer -p ActiveState -p LastTriggerUSec -p NextElapseUSecRealtime
+          echo APT_CACHE_CLEAN
+          if command -v apt-get >/dev/null; then nice -n 19 ionice -c 3 apt-get clean; fi
+          after=$(df -B1 --output=avail / | tail -1)
+          echo AFTER_FREE_BYTES="$after"
+          echo NET_FREE_BYTES_CHANGE="$((after-before))"
+          test "$capture" = "$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-capture)"
+          test "$worker" = "$(docker inspect -f '{{.State.StartedAt}}' epic-cnt-archive-worker)"
+          echo CAPTURE_AND_WORKER_UNCHANGED
+          REMOTE
