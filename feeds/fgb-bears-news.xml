@@ -5,9 +5,19 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 04 Dec 2026 23:12:36 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 04:20:14 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Is It Finally Time for the Chicago Bears to Feed Rome Odunze?</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Is It Finally Time for the Chicago Bears to Feed Rome Odunze?</description>
+      <link>https://sports.yahoo.com/nfl/articles/finally-time-chicago-bears-feed-010000732.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-39207b69afd8ae79f1dc</guid>
+      <pubDate>Sat, 05 Dec 2026 01:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
 
     <item>
       <title>Jaguars offense decimated ahead of key Bears matchup</title>
@@ -20,16 +30,6 @@
     </item>
 
     <item>
-      <title>NFL Predictions: Bears vs Jaguars will come down to who runs it best</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: NFL Predictions: Bears vs Jaguars will come down to who runs it best</description>
-      <link>https://sports.yahoo.com/nfl/articles/nfl-predictions-bears-vs-jaguars-230000200.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-58a1bae95cb7c15dc73f</guid>
-      <pubDate>Fri, 04 Dec 2026 23:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
       <title>Illinois lawmakers pass stadium bill that could keep Bears in-state amid plans for Indiana move</title>
       <description>Football&apos;s Greatest Bears news brief from CBS Sports: Illinois lawmakers pass stadium bill that could keep Bears in-state amid plans for Indiana move</description>
       <link>https://www.cbssports.com/nfl/news/illinois-lawmakers-pass-bill-bears-to-stay-in-the-state-scrap-indiana-move/</link>
@@ -37,6 +37,16 @@
       <pubDate>Fri, 04 Dec 2026 16:40:51 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Hammond Mayor&apos;s Comment Suggests Indiana&apos;s Bears Interest Could Wane</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Hammond Mayor&apos;s Comment Suggests Indiana&apos;s Bears Interest Could Wane</description>
+      <link>https://www.si.com/nfl/bears/onsi/hammond-mayor-s-comment-suggests-indiana-s-bears-interest-could-wane</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-4c4e7137995ebb370392</guid>
+      <pubDate>Fri, 04 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
@@ -60,16 +70,6 @@
     </item>
 
     <item>
-      <title>Jaguars&apos; Parker Washington, Bhayshul Tuten out vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Jaguars&apos; Parker Washington, Bhayshul Tuten out vs. Bears</description>
-      <link>https://www.espn.com/mlb/story/_/id/jacob-misiorowski-200-strikeouts</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-0c4134b0a8897703b3e0</guid>
-      <pubDate>Fri, 04 Dec 2026 13:17:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
       <title>Bears rule out TE Colston Loveland; RT Wright questionable after practice injury</title>
       <description>Football&apos;s Greatest Bears news brief from ESPN: Bears rule out TE Colston Loveland; RT Wright questionable after practice injury</description>
       <link>https://www.espn.com/golf/story/_/id/building/vehicle.html</link>
@@ -80,13 +80,13 @@
     </item>
 
     <item>
-      <title>Bears&apos; Final Week 13 Injury Report: 3 Questionable, 1 Ruled Out For Jaguars Game</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Final Week 13 Injury Report: 3 Questionable, 1 Ruled Out For Jaguars Game</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-final-week-13-injury-report-questionable-ruled-out-jaguars-game</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-e1125b3172ada4cb20de</guid>
-      <pubDate>Fri, 04 Dec 2026 11:43:00 GMT</pubDate>
+      <title>NFL Week 13 uniforms: Bears rock 1936 throwbacks, Steelers flash back to 1933</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: NFL Week 13 uniforms: Bears rock 1936 throwbacks, Steelers flash back to 1933</description>
+      <link>https://www.espn.com/nfl/story/_/id/50656912/nfl-week-13-uniforms</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-824a0c0f3d22862d62cd</guid>
+      <pubDate>Fri, 04 Dec 2026 11:41:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
   </channel>
 </rss>
