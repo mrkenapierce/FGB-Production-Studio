@@ -5,9 +5,19 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 06 Dec 2026 02:35:35 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 10:52:01 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Prediction For Jaguars Marquee Matchup Against the Chicago Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Prediction For Jaguars Marquee Matchup Against the Chicago Bears</description>
+      <link>https://sports.yahoo.com/nfl/articles/prediction-jaguars-marquee-matchup-against-100004034.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-ac92a45f354e262d8311</guid>
+      <pubDate>Sun, 06 Dec 2026 02:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
 
     <item>
       <title>WCG Picks and Predicts the Chicago Bears vs. Jacksonville Jaguars game</title>
@@ -50,13 +60,13 @@
     </item>
 
     <item>
-      <title>Jaguars announce 2 roster moves before game vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Jaguars announce 2 roster moves before game vs. Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/jaguars-announce-2-roster-moves-004833114.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-b6b46699d5ca34229d15</guid>
+      <title>Jaguars-Bears score predictions: Why we like Chicago in sloppy, rainy conditions</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Jaguars-Bears score predictions: Why we like Chicago in sloppy, rainy conditions</description>
+      <link>https://www.nytimes.com/athletic/7828156/2026/12/06/jaguars-bears-takeaways-result-score/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-793c56c60bb275e4938d</guid>
       <pubDate>Sat, 05 Dec 2026 16:01:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
 
     <item>
@@ -77,16 +87,6 @@
       <pubDate>Sat, 05 Dec 2026 15:30:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Bears coach Ben Johnson has created winning culture fueled by belief, confidence</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Bears coach Ben Johnson has created winning culture fueled by belief, confidence</description>
-      <link>https://www.chicagobears.com/news/bears-coach-ben-johnson-has-created-winning-culture-fueled-by-belief-confidence</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-10b87963cd90f0a60894</guid>
-      <pubDate>Thu, 03 Dec 2026 22:17:06 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
   </channel>
 </rss>
