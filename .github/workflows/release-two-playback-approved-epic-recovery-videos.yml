@@ -1,0 +1,117 @@
+name: Make only the two playback-approved EPIC videos public
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/release-two-playback-approved-epic-recovery-videos.yml]
+permissions:
+  contents: read
+concurrency:
+  group: epic-standalone-manual-recovery-dec07
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f9ead10ab39b2709912919241b977adaac11f5c6
+          persist-credentials: false
+      - name: Update visibility only after verifying both existing video receipts
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f9ead10ab39b2709912919241b977adaac11f5c6
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          {
+            sed '/^if __name__==/,$d' ops/epic-recapture/manual-recovery/private_upload.py
+            cat <<'PY'
+          def duration_seconds(s):
+              m=re.fullmatch(r'PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?',s or '')
+              if not m: raise RuntimeError('invalid provider duration')
+              h,mn,sec=m.groups()
+              return int(h or 0)*3600+int(mn or 0)*60+float(sec or 0)
+          
+          def approved_status(v):
+              settings=v.get('status',{})
+              if settings.get('publishAt') or settings.get('privacyStatus') not in ('private','public'):
+                  raise RuntimeError('unexpected existing visibility or schedule')
+              for k in ('embeddable','publicStatsViewable','license'):
+                  if k not in settings:
+                      raise RuntimeError('cannot preserve existing settings')
+              return {**{k:settings[k] for k in ('embeddable','publicStatsViewable','license')},'privacyStatus':'public'}
+          
+          def provider(auth, vid, label):
+              data=youtube(auth,'videos',part='snippet,status,contentDetails,processingDetails,fileDetails',id=vid)['items']
+              if len(data)!=1 or data[0].get('id')!=vid:
+                  raise RuntimeError('could not verify the exact video')
+              v=data[0]
+              sn=v.get('snippet',{})
+              if sn.get('channelId')!=TARGET or digest(sn.get('title',''))!=LABELS[label][1] or digest(sn.get('description',''))!=LABELS[label][2]:
+                  raise RuntimeError('the channel or supplied metadata does not match the approved upload')
+              if v.get('processingDetails',{}).get('processingStatus')!='succeeded' or v.get('status',{}).get('uploadStatus')!='processed':
+                  raise RuntimeError('exact upload is not fully processed')
+              if abs(duration_seconds(v.get('contentDetails',{}).get('duration'))-LABELS[label][3])>1.25:
+                  raise RuntimeError('duration differs from the verified recovery file')
+              f=v.get('fileDetails',{})
+              if not (f.get('audioStreams') and f.get('videoStreams')):
+                  raise RuntimeError('YouTube audio or video media details unavailable')
+              return v
+          
+          def public_release():
+              os.umask(0o077)
+              with (READY/'.manual-publish.lock').open('a') as lock:
+                  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                  secret=Path('/etc/epic-cnt/archive-hmac').read_bytes().strip()
+                  prepared=[]
+                  for label in ('B','A'):
+                      _,m=check_source(label)
+                      receipt=READY/(label+'.private-receipt.json')
+                      s=receipt.lstat()
+                      if not stat.S_ISREG(s.st_mode) or s.st_uid!=0 or s.st_mode&0o077:
+                          raise RuntimeError('untrusted private receipt')
+                      stored=json.loads(receipt.read_text())
+                      vid=stored.get('videoId','')
+                      if not ID.fullmatch(vid) or stored.get('sha256')!=m['sha256']:
+                          raise RuntimeError('invalid prior private receipt; no new upload allowed')
+                      provenance,_,_=local_run(label)
+                      auth=authorize(provenance,secret)
+                      identity(auth)
+                      exact=provider(auth,vid,label)
+                      desired=approved_status(exact)
+                      prepared.append((label,vid,auth,desired,exact['status']['privacyStatus']))
+                  if len({it[1] for it in prepared})!=2:
+                      raise RuntimeError('approved receipts are not distinct')
+                  for label,vid,auth,desired,previous in prepared:
+                      if previous!='public':
+                          c,_,raw=request(YT+'videos?part=status','PUT',{**auth,'Content-Type':'application/json'},encode({'id':vid,'status':desired}),45)
+                          if c!=200:
+                              raise RuntimeError(f'{label}: visibility update returned HTTP {c}; inspect the existing receipt before further action')
+                      latest=provider(auth,vid,label)
+                      if latest['status'].get('privacyStatus')!='public':
+                          raise RuntimeError(f'{label}: public visibility not verified')
+                      public_receipt=READY/(label+'.public-receipt.json')
+                      jsonwrite(public_receipt,{'id':vid,'confirmedPublic':True})
+                      print(f'{label}: processed and public on exact EPIC; id={vid}',flush=True)
+          
+          try:
+              public_release()
+          except RuntimeError as error:
+              print(str(error),flush=True)
+              raise SystemExit(1)
+          except Exception as error:
+              print(f'release stopped safely: {type(error).__name__}',flush=True)
+              raise SystemExit(1)
+          PY
+          } | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 220 nice -n 19 python3 -B -'
