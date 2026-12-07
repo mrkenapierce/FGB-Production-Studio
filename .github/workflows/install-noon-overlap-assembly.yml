@@ -1,0 +1,93 @@
+name: Install tested EPIC noon assembly repair
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/install-noon-overlap-assembly.yml]
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ea785edec251aabb09f29d1ff32391aa56c9d24c
+          persist-credentials: false
+      - name: Verify committed bytes and decode complete synthetic noon replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ops/epic-noon
+          printf '%s\n' '0e93608becba5e36351df0b78244b5a0c0183de3cf516a7b04b65de168c18c2d  noon_assemble.py' 'db972ffa2c14819691c4ce4c66be9d6d43020aeb0eec4c4af7e0976c7547f022  patch_daily.py' 'dc88f50831d9265f04ef844de3f346437c19e72d344fd7508c6f1dc38dc010d5  test_noon_assemble.py' | sha256sum -c
+          ffmpeg -version
+          python3 -m unittest -v
+      - name: Install only the overlap assembly block and helper
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          {
+            cat <<'REMOTE_INITIAL'
+          set -eu
+          umask 077
+          dir=/opt/epic-power-hour
+          daily=$dir/daily.py
+          module=$dir/noon_assemble.py
+          stages=$(mktemp -d "$dir/.noon-overlap-stage.XXXXXX")
+          trap 'rm -rf "$stages"' EXIT
+          old=f1bf965d3c73cb35a51c525109004fd57fbf362aed436a21d1889b9312eb07ed
+          module_sha=0e93608becba5e36351df0b78244b5a0c0183de3cf516a7b04b65de168c18c2d
+          test -f "$daily" && test ! -L "$daily"
+          test "$(sha256sum "$daily" | cut -d' ' -f1)" = "$old"
+          test "$(sha256sum "$dir/preserve.py" | cut -d' ' -f1)" = da680b1e8da0170192dc6a487d7e2925118f0426416feb0be93830e4dd3639e0
+          command -v ffmpeg >/dev/null
+          command -v ionice >/dev/null
+          systemctl is-active --quiet epic-noon-preserve.timer
+          systemctl is-active --quiet epic-power-hour.timer
+          cat > "$stages/noon_assemble.py" <<'EXACT_ASSEMBLY'
+          REMOTE_INITIAL
+            cat ops/epic-noon/noon_assemble.py
+            cat <<'REMOTE_MORE'
+          EXACT_ASSEMBLY
+          cat > "$stages/patch_daily.py" <<'EXACT_PATCH'
+          REMOTE_MORE
+            cat ops/epic-noon/patch_daily.py
+            cat <<'REMOTE_FINAL'
+          EXACT_PATCH
+          printf '%s  %s\n' "$module_sha" "$stages/noon_assemble.py" | sha256sum -c
+          printf '%s  %s\n' 'db972ffa2c14819691c4ce4c66be9d6d43020aeb0eec4c4af7e0976c7547f022' "$stages/patch_daily.py" | sha256sum -c
+          PYTHONPATH="$dir:$stages" python3 -B -c 'import noon_assemble; assert callable(noon_assemble.from_worker)'
+          python3 -B "$stages/patch_daily.py" "$daily" "$stages/daily.py"
+          python3 -B -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$stages/daily.py"
+          test "$(sha256sum "$daily" | cut -d' ' -f1)" = "$old"
+          if test -e "$module" || test -L "$module"; then
+            test -f "$module" && test ! -L "$module"
+            test "$(sha256sum "$module" | cut -d' ' -f1)" = "$module_sha"
+          else
+            chmod 0644 "$stages/noon_assemble.py"
+            mv -T -- "$stages/noon_assemble.py" "$module"
+          fi
+          backup=$(mktemp "$dir/.daily-before-overlap.XXXXXX")
+          cp -p -- "$daily" "$backup"
+          chmod --reference="$daily" "$stages/daily.py"
+          chown --reference="$daily" "$stages/daily.py"
+          patched=$(sha256sum "$stages/daily.py" | cut -d' ' -f1)
+          mv -T -- "$stages/daily.py" "$daily"
+          printf '%s  %s\n' "$patched" "$daily" | sha256sum -c
+          printf '%s  %s\n' "$module_sha" "$module" | sha256sum -c
+          echo "daily_patched_sha=$patched"
+          echo "Installed overlap assembly only; timers, livestream and publication configuration unchanged."
+          REMOTE_FINAL
+          } | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 100 bash -s'
