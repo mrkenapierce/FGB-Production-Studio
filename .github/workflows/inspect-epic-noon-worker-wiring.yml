@@ -1,0 +1,136 @@
+name: Inspect noon worker wiring read-only
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/inspect-epic-noon-worker-wiring.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare closed CNT source and noon preservation hold
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
+          import datetime as dt, hashlib, json, os, re, stat, subprocess, time
+          from pathlib import Path
+          root=Path('/srv/cnt-archive/rolling')
+          hold=Path('/srv/epic-power-hour/archive-hold')
+          helper=Path('/opt/epic-power-hour/preserve.py')
+          window=dt.datetime(2026,12,7,18,tzinfo=dt.timezone.utc).timestamp()
+          now=time.time()
+          print('host_utc='+dt.datetime.fromtimestamp(now,dt.timezone.utc).isoformat(),flush=True)
+          print('installed_helper_matches_dec4='+str(helper.is_file() and hashlib.sha256(helper.read_bytes()).hexdigest()=='8ade1f6e8dda1f6e53cb365cf803628ca02ab6cdf4133d18b9858a5f20d02852'),flush=True)
+          def command(argv, sec=5):
+              return subprocess.run(argv, capture_output=True, text=True, timeout=sec, check=False)
+          for label in ('epic-noon-preserve','epic-power-hour'):
+              timer=command(['systemctl','is-active',label+'.timer'])
+              jr=command(['journalctl','--utc','--since=2026-12-07 17:50:00','-u',label+'.service','--no-pager','-o','cat','-n','150'])
+              lines=jr.stdout.splitlines()
+              status=command(['systemctl','show',label+'.service','-p','Result','--value']).stdout.strip()
+              print(f'{label}: timer_active={timer.stdout.strip()=="active"} service_success={status=="success"} journal_available={jr.returncode==0} starts={sum(bool(re.search(r"^Starting ",l)) for l in lines)} finishes={sum(bool(re.search(r"^Finished ",l)) for l in lines)} errors={sum(bool(re.search(r"error|fail|exception",l,re.I)) for l in lines)}',flush=True)
+          for unit in ('epic-noon-preserve','epic-power-hour'):
+              s=command(['systemctl','show',unit+'.service','-p','User','-p','ExecStart','--value']).stdout
+              files=sorted(set(re.findall(r'/opt/epic[-a-z]+/[a-zA-Z0-9_.-]+',s)))
+              print(f'{unit}: local_entrypoints={files}')
+              for file in files:
+                  p=Path(file)
+                  if p.suffix not in ('.py','.sh') or not p.is_file() or p.is_symlink():
+                      continue
+                  body=p.read_text(errors='replace')[:200000]
+                  for name, match in [('reads_hold','archive-hold'),('reads_rolling','/rolling'),('uses_concat','concat'),('captures_feed','capture_stream'),('reads_ready','recordings'),('uses_probe','ffprobe'),('uses_expected_grid','expected_segments')]:
+                      print(f'{unit}:{name}={match in body}')
+                  for l in body.splitlines():
+                      if re.match(r'^ *(def .*?(archiv|backup|noon|segment|daemon|process|backlog|capture)|.*?(archive-hold|expected_segments))',l) and not re.search(r'https?://|secret|key|token|passw|authorization',l,re.I):
+                          print('sanitized_source_marker: '+l[:140])
+          def scan(dir, scoped):
+              result=[]
+              for p in sorted(dir.glob('live-*.ts')):
+                  if p.is_symlink():
+                      continue
+                  try:
+                      t=dt.datetime.strptime(p.stem,'live-%Y%m%d-%H%M%S-%z').timestamp()
+                      s=p.stat()
+                  except (ValueError,OSError):
+                      continue
+                  if stat.S_ISREG(s.st_mode) and s.st_size>0 and (not scoped or window-900 <= t < window+3600):
+                      result.append((p,t,s))
+              return result[:12]
+          for date in ('2026-12-05','2026-12-06'):
+              d=hold/date
+              print(f'prior_hold {date}: exists={d.is_dir()} nonempty_segments={len(scan(d,False))}',flush=True)
+          d=hold/'2026-12-07'
+          source=scan(root,True)
+          protected=scan(d,True)
+          # An open descriptor or a changing, recently written file is not evidence of a closed segment.
+          keys={(s.st_dev,s.st_ino) for _,_,s in source+protected}
+          open_keys=set()
+          for proc in Path('/proc').glob('[0-9]*'):
+              try:
+                  for fd in (proc/'fd').iterdir():
+                      try:
+                          f=fd.stat()
+                          k=(f.st_dev,f.st_ino)
+                          if k in keys:
+                              open_keys.add(k)
+                      except OSError:
+                          pass
+              except OSError:
+                  pass
+          coverage={'rolling':[],'hold':[]}
+          source_by_name={p.name:s for p,t,s in source}
+          grid_due_count=0
+          for label, inventory in [('rolling',source),('hold',protected)]:
+              for p,t,s in inventory:
+                  offset=int(t-window)
+                  eligible=(0<=offset<3600 and offset%600==0 and now>=t+620)
+                  closed=(s.st_dev,s.st_ino) not in open_keys and now-s.st_mtime>=3
+                  aud=vid=False
+                  length=0.0
+                  if closed:
+                      try:
+                          probe=command(['ffprobe','-v','error','-probesize','1000000','-analyzeduration','2000000','-show_entries','stream=codec_type:format=duration','-of','json',str(p)],6)
+                          data=json.loads(probe.stdout) if probe.returncode==0 else {}
+                          streams={x.get('codec_type') for x in data.get('streams',[])}
+                          aud='audio' in streams
+                          vid='video' in streams
+                          length=float(data.get('format',{}).get('duration',0))
+                          last=p.stat()
+                          closed=(last.st_size,last.st_mtime_ns)==(s.st_size,s.st_mtime_ns)
+                      except (ValueError,OSError,subprocess.SubprocessError):
+                          closed=False
+                  if label=='rolling' and eligible:
+                      grid_due_count+=1
+                  if closed and aud and vid and 0<length<=950 and offset+length>0:
+                      coverage[label].append((max(0,offset),min(3600,offset+length)))
+                  match=source_by_name.get(p.name)
+                  linked=label=='hold' and match is not None and (match.st_dev,match.st_ino)==(s.st_dev,s.st_ino)
+                  print(f'{label}: start_offset_s={offset} closed={closed} audio={aud} video={vid} duration_s={round(length,2)} exact_grid_due={eligible} inode_matches_source={linked}',flush=True)
+          for label in ('rolling','hold'):
+              intervals=coverage[label]
+              seq=list(sorted(intervals))
+              union=[]
+              for start,end in seq:
+                  if union and start<=union[-1][1]+1.0:
+                      union[-1]=(union[-1][0],max(union[-1][1],end))
+                  else:
+                      union.append((start,end))
+              print(f'{label}_closed_av_ranges={[(round(x,2),round(y,2)) for x,y in union]}',flush=True)
+          print(f'rolling_dir={root.is_dir()} hold_dir={d.is_dir()} exact_grid_due_source_count={grid_due_count}',flush=True)
+          print('read_only_no_host_changes',flush=True)
+          REMOTE
