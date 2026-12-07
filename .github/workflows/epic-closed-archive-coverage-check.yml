@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Check two recording windows without exporting any media
         env:
-          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY }}
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         shell: bash
         run: |
           set -euo pipefail
