@@ -58,6 +58,8 @@ jobs:
                   for l in body.splitlines():
                       if re.match(r'^ *(def .*?(archiv|backup|noon|segment|daemon|process|backlog|capture)|.*?(archive-hold|expected_segments))',l) and not re.search(r'https?://|secret|key|token|passw|authorization',l,re.I):
                           print('sanitized_source_marker: '+l[:140])
+          limits=command(['systemctl','show','epic-power-hour.service','-p','TimeoutStartUSec','-p','Type','-p','Nice','-p','CPUWeight','-p','IOWeight','-p','MainPID','-p','User','-p','ActiveState']).stdout
+          print('worker_limits='+repr(limits))
           def scan(dir, scoped):
               result=[]
               for p in sorted(dir.glob('live-*.ts')):
