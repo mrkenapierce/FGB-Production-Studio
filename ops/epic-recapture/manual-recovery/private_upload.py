@@ -68,7 +68,7 @@ def scan(auth, up, title):
     if not up: raise RuntimeError('uploads playlist is unavailable')
     token=None
     for _ in range(12):
-        args={'part':'snippet','playlistId':up,'maxResults':50,'fields':'nextPageToken,items(snippet(title,resourceId(videoId)) )'}
+        args={'part':'snippet','playlistId':up,'maxResults':50,'fields':'nextPageToken,items(snippet(title,resourceId(videoId)))'}
         if token: args['pageToken']=token
         result=youtube(auth,'playlistItems',**args)
         ids=[x.get('snippet',{}).get('resourceId',{}).get('videoId') for x in result['items'] if x.get('snippet',{}).get('title','').casefold()==title.casefold()]
@@ -136,6 +136,16 @@ def verify(auth,vid):
     v=result[0]
     return v.get('contentDetails',{}).get('duration'),v.get('processingDetails',{}).get('processingStatus'),v.get('status',{}).get('uploadStatus')
 
+def paced(block, limit=750_000):
+    # Limit actual socket feed (~6 Mb/s), not merely the gap between PUTs.
+    started=time.monotonic()
+    view=memoryview(block)
+    for begin in range(0,len(block),65536):
+        wait=begin/limit-(time.monotonic()-started)
+        if wait>0:
+            time.sleep(wait)
+        yield view[begin:begin+65536]
+    
 def upload(label,secret):
     p,m=check_source(label)
     owner,title,desc=local_run(label)
@@ -175,7 +185,7 @@ def upload(label,secret):
             f.seek(offset)
             block=f.read(min(CHUNK,total-offset))
             try:
-                c,h,b=request(url,'PUT',{**auth,'Content-Length':str(len(block)),'Content-Type':'video/mp4','Content-Range':f'bytes {offset}-{offset+len(block)-1}/{total}'},block,120)
+                c,h,b=request(url,'PUT',{**auth,'Content-Length':str(len(block)),'Content-Type':'video/mp4','Content-Range':f'bytes {offset}-{offset+len(block)-1}/{total}'},paced(block),120)
             except (OSError,TimeoutError):
                 c,h,b=received(auth,url,total,offset)
             vid=done(c,b)
