@@ -1,0 +1,65 @@
+name: Verify the two existing private EPIC receipts read-only
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/verify-two-private-epic-recovery-receipts.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f9ead10ab39b2709912919241b977adaac11f5c6
+          persist-credentials: false
+      - name: Verify YouTube processing and private ownership of existing receipts only
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f9ead10ab39b2709912919241b977adaac11f5c6
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          {
+            sed '/^if __name__==/,$d' ops/epic-recapture/manual-recovery/private_upload.py
+            cat <<'PY'
+          import re, stat, sys
+          from pathlib import Path
+          for label in ("B","A"):
+              f=READY/(label+".private-receipt.json")
+              if not f.exists() or not stat.S_ISREG(f.lstat().st_mode) or f.stat().st_uid!=0 or f.stat().st_mode & 0o077:
+                  print(f"{label}: no verified private receipt",flush=True)
+                  continue
+              row=json.loads(f.read_text())
+              vid=row.get("videoId","")
+              expected=LABELS[label][3]
+              manifest=READY/(label+".json")
+              m=json.loads(manifest.read_text())
+              if not ID.fullmatch(vid) or row.get("sha256")!=m.get("sha256"):
+                  print(f"{label}: receipt integrity check failed",flush=True)
+                  continue
+              provenance,*_=local_run(label)
+              auth=authorize(provenance,Path("/etc/epic-cnt/archive-hmac").read_bytes().strip())
+              identity(auth)
+              duration,proc,upload_state=verify(auth,vid)
+              rows=youtube(auth,"videos",part="status,fileDetails",id=vid)["items"]
+              details=rows[0].get("fileDetails",{}) if len(rows)==1 and rows[0].get("id")==vid else {}
+              av=bool(details.get("audioStreams")) and bool(details.get("videoStreams"))
+              ms=details.get("durationMs")
+              secs=float(ms)/1000 if ms is not None else None
+              duration_matches=(abs(secs-expected)<=1 if secs is not None else None)
+              print(f"{label}: private on exact EPIC; duration={duration}; processing={proc}; upload={upload_state}; provider_audio_and_video={av}; provider_duration_matches={duration_matches}",flush=True)
+          print("read_only_no_upload_or_visibility_change",flush=True)
+          PY
+          } | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 150 nice -n 19 python3 -B -'
