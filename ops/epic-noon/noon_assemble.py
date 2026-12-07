@@ -115,13 +115,14 @@ def from_worker(folder, target, window, recorder, on_assemble=lambda: None):
         report=recorder.probe_media(path)
         if not report.get('audioVerified') or not report.get('videoVerified') or report.get('timelineGapCount',0):
             raise Incomplete('missing audio/video or a timeline gap')
-        return float(report.get('durationSeconds',0))
+        return preserve.probe(path)
     def verify(path):
         report=recorder.probe_media(path)
         good,_,reason=recorder.validate_probe(report,False)
         if not good or report.get('timelineGapCount',0):
             raise RuntimeError(reason or 'output validation failed')
-        return float(report['durationSeconds'])
+        output=subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(path)],text=True,timeout=15)
+        return float(output.strip())
     if not folder.is_dir():
         raise Incomplete('protected source directory is absent')
     try:
