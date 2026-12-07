@@ -1,4 +1,4 @@
-name: Verify and securely transfer EPIC archive cuts
+name: Check existing EPIC publishing connection for two recovered clips
 on:
   push:
     branches: ['epic/archive-coverage-check-20261207']
@@ -6,125 +6,95 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 5
     steps:
-      - name: Prepare isolated verification runner
-        run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg; }
-      - name: Read archived segments at bounded rate and verify outside production
-        shell: bash
+      - name: Read exact publisher ownership and check for duplicate uploads
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
         run: |
           set -euo pipefail
           umask 077
-          test -n "$DEPLOY_KEY"
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
           printf '%s\n' "$DEPLOY_KEY" > "$work/key"
           unset DEPLOY_KEY
           host=40.160.144.185
           ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
-          test -s "$work/known_hosts"
-          mkdir -m 700 "$work/media" "$RUNNER_TEMP/sealed-epic"
-          cat > "$work/recipient.crt" <<'PUBLIC_CERTIFICATE'
-          -----BEGIN CERTIFICATE-----
-          MIIEJTCCAo2gAwIBAgIUCW9Di+7Nwd2ahesuyrMSydZEJ3MwDQYJKoZIhvcNAQEL
-          BQAwIjEgMB4GA1UEAwwXRVBJQy1SZWNvdmVyeS1UcmFuc3BvcnQwHhcNMjYxMjA3
-          MDQyNjUyWhcNMjYxMjA4MDQyNjUyWjAiMSAwHgYDVQQDDBdFUElDLVJlY292ZXJ5
-          LVRyYW5zcG9ydDCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBALcsvHVY
-          QkU+/25ucO0U7qdO17D5e3ClehyH/U9Bftu1NGbvmT7GZluSnjUlMcqpLnhKBnlU
-          bERdCvvrBVB6blG/g9+bPf5w3cI5N4fT4yGbfqigdMmj+//o/AK+x9zjuJSe3A69
-          tNSyZmkGve8Apfq2Jy1XkyRfsrNNofVjhSdWa1VJWEi3urbB2zc580D46ef7WpD7
-          9WC9jWPCLRffBvmVcbP3JKapOCloDE29hHqm785p/bOkq+KRU16znc6KRiF95Ak7
-          LO9/DA3VgCTETeEqUr9+j/4axZ+RKKcYfqe2kcO0Z7+yVQ60u5F7pmGhpQT8vAac
-          uge17nogz43Wk+iMI/gbr0p/xVUBRYC3l7M/PkLLvk+q5pwwwZEJWkI6+hhyLivA
-          7mx+Q2YHXzTx3GXfNqXvJZLjMzZBHYKITF1R1MnR+SEwYo5dNK4f4WuR6uDwqB3j
-          Q/LFRGiJVmmMoyjkYP7oqmboMbF8qWABMcwIBEgXl2lp1ACyo69aizUifQIDAQAB
-          o1MwUTAdBgNVHQ4EFgQUq6bhoVR+rFp+wts9ecvqKcmPpb0wHwYDVR0jBBgwFoAU
-          q6bhoVR+rFp+wts9ecvqKcmPpb0wDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0B
-          AQsFAAOCAYEAh1xexBWgL2Zw7Se+2d19XWKzGTDJ3yAaGvcqJhBbnu1IFW4xOIbs
-          xA60tv8PBc8rYAwPKNFIdkUJVcuxdKQ1BxB75MMLD60CcgjZBoIZxb8Tg6fzKGhB
-          G9g8VGRBvKaH2dVTey4VB4918n3je8DO+6FM1yE++FBS6zTRg4mjHKMDMT4YD+OO
-          YqlQeiqjwnHUuOY08Sr4plMSzq6mP16KPfJZsHRSdv4SZMlZJPlGmxZw3c0KgMOj
-          RMCFrqvddCWvPR1Axp4aSmduYz5vKepLq8IJ0Q2XcNj7eiBt+cyF9dZY0EcYBBVd
-          LBrMwmeyX/Mmrb4HxkQRU+3KV8+mKBLCzNxB5HIfotmU7hfuPrjZlELDthatkipa
-          RQpxtzlY8tH/LfVRpwQhEoNGwiZBNlz5YXdjoqZhT5pXOYS449Af87kcnk7x2SVh
-          lZUekBxE7mlO9rfZ8LKZG4Y7ltdLRNZpyTIWYcoUahDbvIKbAxwnL/bXGnZHEX6N
-          JNz/yqgWAoR7
-          -----END CERTIFICATE-----
-          PUBLIC_CERTIFICATE
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
-            'sudo -n timeout 480 nice -n 19 ionice -c 3 bash -s' <<'REMOTE' | tar -x -C "$work/media" --no-same-owner --no-same-permissions
-          set -euo pipefail
-          cd /srv/cnt-archive/state/epic-recovery-holds/20261207-replay
-          for d in A B; do
-            test -d "$d" && test ! -L "$d"
-            test "$(find "$d" -maxdepth 1 -type f -name 'live-*.ts' | wc -l)" -eq 3
-            test "$(find "$d" -mindepth 1 -maxdepth 1 | wc -l)" -eq 3
-          done
-          tar -cf - -- A B | python3 -B -c '
-          import sys, time
-          size, started = 0, time.monotonic()
-          for data in iter(lambda: sys.stdin.buffer.read(1024*1024), b""):
-              size += len(data)
-              limit = started + size / (7 * 1024 * 1024)
-              time.sleep(max(0, limit - time.monotonic()))
-              sys.stdout.buffer.write(data)
-          '
-          REMOTE
-          cd "$work/media"
-          python3 -B - <<'PY'
-          from datetime import datetime
+            'sudo -n timeout 120 nice -n 19 python3 -B -' <<'REMOTE'
+          import hashlib,hmac,json,time,uuid
           from pathlib import Path
-          import json, re, subprocess
-          def stamp(s):
-              return datetime.fromisoformat(s).timestamp()
-          windows = {
-              'A': (stamp('2026-12-07T02:57:03+00:00'), stamp('2026-12-07T03:17:39+00:00')),
-              'B': (stamp('2026-12-07T03:38:57+00:00'), stamp('2026-12-07T03:55:11+00:00')),
-          }
-          for label, (start, end) in windows.items():
-              files = []
-              for p in sorted(Path(label).glob('live-*.ts')):
-                  m = re.fullmatch(r'live-(\d{8})-(\d{6})-?([+-]\d{4})\.ts',p.name)
-                  if not m or not p.is_file() or p.is_symlink():
-                      raise SystemExit('unexpected input')
-                  ts = datetime.strptime(''.join(m.groups()),'%Y%m%d%H%M%S%z').timestamp()
-                  files.append((ts,p))
-              files.sort()
-              if len(files)!=3 or not 0 <= start-files[0][0] < 1800:
-                  raise SystemExit('could not align archive window')
-              listing = Path(label+'.ffconcat')
-              listing.write_text('ffconcat version 1.0\n'+''.join(f'file {p.as_posix()}\n' for _,p in files))
-              video = label+'.mp4'
-              subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-f','concat','-safe','1','-i',str(listing),
-                  '-ss',str(start-files[0][0]),'-t',str(end-start),'-map','0:v:0','-map','0:a:0',
-                  '-c:v','libx264','-preset','veryfast','-threads','3','-crf','21','-af','aresample=async=1:min_hard_comp=0.25',
-                  '-fps_mode','passthrough','-c:a','aac','-movflags','+faststart',video],check=True,timeout=440)
-              meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries',
-                'stream=codec_type,duration:format=duration','-of','json',video],timeout=30))
-              streams={x['codec_type']:float(x['duration']) for x in meta['streams']}
-              if not all(abs(streams.get(k,0)-(end-start)) < 0.75 for k in ('audio','video')):
-                  raise SystemExit('validated duration or stream missing')
-              subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-threads','3','-i',video,'-map','0:v:0','-map','0:a:0','-f','null','-'],
-                  check=True,timeout=160)
-              print(f'window_{label}=full_decode_passed; seconds={end-start:.0f}', flush=True)
-          PY
-          export SEALED_DIR="$RUNNER_TEMP/sealed-epic"
-          for label in A B; do
-            openssl cms -encrypt -binary -aes-256-gcm -in "$label.mp4" -outform DER -out "$label.cms" \
-              -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep
-            split -b 24M -d -a 3 "$label.cms" "$SEALED_DIR/$label."
-          done
-      - name: Store encrypted payload only
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: sealed-episode-recovery
-          path: ${{ runner.temp }}/sealed-epic/
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+          from urllib.request import Request,urlopen
+          from urllib.error import HTTPError,URLError
+          from urllib.parse import urlencode
+          target='UCxtESG21aQASGiuQQzd87UA'
+          scope={'14cec86250290553340ef027cf6d199134eff227e2c5e390df2c53ada08f1283':'A','4f250a74077cc0c52cc84072631a0435df58b0d111c23a5a74b6193e162c7fa0':'B'}
+          root=Path('/srv/cnt-archive/state/epic-episodes')
+          secret=Path('/etc/epic-cnt/archive-hmac').read_bytes().strip()
+          url='https://epiccontentcreatorgrants.org/api/public/channels/cruisenewstrivia/archive'
+          if not secret:
+              raise SystemExit('configured signer unavailable')
+          def request(url,headers,data=None):
+              try:
+                  with urlopen(Request(url,headers=headers,data=data),timeout=18) as resp:
+                      return json.load(resp)
+              except (HTTPError,URLError,OSError,ValueError):
+                  return {}
+          def epic(action,job,owner):
+              data=json.dumps({'action':action,'episodeId':job,'owner':owner},separators=(',',':')).encode()
+              ts=str(int(time.time()))
+              sig=hmac.new(secret,ts.encode()+b'.'+data,hashlib.sha256).hexdigest()
+              return request(url,{'content-type':'application/json','x-cnt-timestamp':ts,'x-cnt-signature':sig},data)
+          def yt(token,resource,**query):
+              return request('https://www.googleapis.com/youtube/v3/'+resource+'?'+urlencode(query),{'authorization':'Bearer '+token})
+          seen=set()
+          for p in root.glob('*.json'):
+              label=scope.get(hashlib.sha256(p.stem.encode()).hexdigest())
+              if not label or not p.is_file() or p.is_symlink():
+                  continue
+              seen.add(label)
+              state=json.loads(p.read_text())
+              if any(state.get(k) for k in ('videoId','sessionUrl','initiating','confirmed','uploadInitiated')):
+                  print(f'{label}: prior upload state needs reconciliation')
+                  continue
+              owner=state.get('owner')
+              title=state.get('title')
+              if not owner or str(uuid.UUID(owner))!=owner or not isinstance(title,str) or not title:
+                  print(f'{label}: existing local owner and title not verified')
+                  continue
+              result=epic('epic_episode_token',p.stem,owner)
+              if result.get('ok') is not True or result.get('targetChannelId')!=target or not result.get('accessToken'):
+                  print(f'{label}: existing publisher rejected authorization')
+                  continue
+              token=result['accessToken']
+              mine=yt(token,'channels',part='id,contentDetails',mine='true').get('items',[])
+              if len(mine)!=1 or mine[0].get('id')!=target:
+                  print(f'{label}: destination identity not verified')
+                  continue
+              up=mine[0].get('contentDetails',{}).get('relatedPlaylists',{}).get('uploads')
+              if not up:
+                  print(f'{label}: uploads playlist not readable')
+                  continue
+              page=''; ready=False
+              for _ in range(5):
+                  args={'part':'snippet','playlistId':up,'maxResults':50,'fields':'nextPageToken,items(snippet(title))'}
+                  if page: args['pageToken']=page
+                  res=yt(token,'playlistItems',**args)
+                  if 'items' not in res: break
+                  if any(x.get('snippet',{}).get('title','').casefold()==title.casefold() for x in res['items']):
+                      print(f'{label}: exact title already on the channel; do not upload')
+                      break
+                  page=res.get('nextPageToken','')
+                  if not page:
+                      ready=True
+                      break
+              print(f'{label}: exact channel authenticated; duplicate scan clear={str(ready).lower()}')
+          for label in sorted(set(scope.values())-seen):
+              print(f'{label}: original publisher owner state not found')
+          print('read_only_no_upload')
+          REMOTE
