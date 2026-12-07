@@ -44,7 +44,10 @@ python3 -B ops/epic-recapture/shadow.py --log "$FRESH_LOG" \
 ```
 Exit 0 means locally validated files for every selected track; exit 2 means
 incomplete. An output with no receipt after a crash is kept for reconciliation,
-never overwritten. Stop the probe to roll back; the live stream is unaffected.
+never overwritten. On restart, a saved receipt must match the local MP4 size
+and SHA-256. Missing, changed, or pre-checksum assets stop with a nonzero exit
+and leave both receipt and media untouched for reconciliation. Stop the probe
+to roll back; the live stream is unaffected.
 
 ## Before any publication
 Recheck both original jobs plus the host's durable upload state for existing

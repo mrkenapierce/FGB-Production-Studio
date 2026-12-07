@@ -2,6 +2,8 @@
 """Isolated EPIC recapture probe. No network client, publication, or archive mutation."""
 import argparse
 import fcntl
+import hashlib
+import stat
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
@@ -186,12 +188,44 @@ def cut(spool, output, start, end, seconds, *, now):
         # Never overwrite a previous result, including a result from a killed process.
         with candidate.open("rb") as f:
             os.fsync(f.fileno())
+        receipt = asset_receipt(candidate)
         os.link(candidate, output)
         fd = os.open(output.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(fd)
         finally:
             os.close(fd)
+        return receipt
+
+
+def asset_receipt(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+        if not stat.S_ISREG(before.st_mode) or before.st_size == 0:
+            raise Reject("output is not a nonempty regular file")
+        with os.fdopen(fd, "rb", closefd=False) as f:
+            digest = hashlib.file_digest(f, "sha256").hexdigest()
+        if identity(before) != identity(os.fstat(fd)) or identity(before) != fingerprint(path):
+            raise Reject("output changed while computing its receipt")
+        return before.st_size, digest
+    finally:
+        os.close(fd)
+
+
+def reconcile(root, state, targets):
+    finished = set()
+    for track, size, digest in state.execute("SELECT track, size, sha256 FROM ready"):
+        if track not in targets:
+            continue
+        try:
+            if size is None or not digest or asset_receipt(root / (track + ".mp4")) != (size, digest):
+                raise Reject("unverified output")
+        except (Reject, OSError) as exc:
+            raise SystemExit(f"Ready receipt has no matching verified MP4 for {track}; preserve and reconcile") from exc
+        finished.add(track)
+    return finished
 
 
 def main():
@@ -222,11 +256,18 @@ def main():
     with (a.output / "probe.lock").open("a") as lock, sqlite3.connect(a.output / "probe.sqlite") as state, ThreadPoolExecutor(max_workers=1) as executor:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         state.execute("CREATE TABLE IF NOT EXISTS ready(track TEXT PRIMARY KEY, play TEXT UNIQUE NOT NULL)")
+        cols = {r[1] for r in state.execute("PRAGMA table_info(ready)")}
+        for name, kind in (("size", "INTEGER"), ("sha256", "TEXT")):
+            if name not in cols:
+                state.execute(f"ALTER TABLE ready ADD COLUMN {name} {kind}")
+        state.commit()
         return watch(a, targets, state, executor)
 
 
 def watch(a, targets, state, executor):
-    finished = {r[0] for r in state.execute("SELECT track FROM ready")}
+    finished = reconcile(a.output, state, targets)
+    if targets.keys() <= finished:
+        return 0
     waiting = {}
     active = None
 
@@ -265,14 +306,14 @@ def watch(a, targets, state, executor):
                 track, pid, future = active
                 active = None
                 try:
-                    future.result()
+                    size, digest = future.result()
                 except Wait:
                     pass
                 except (Reject, OSError, ValueError, KeyError) as exc:
                     print("candidate rejected:", track, str(exc) if isinstance(exc, Reject) else type(exc).__name__, flush=True)
                     del waiting[track]
                 else:
-                    state.execute("INSERT INTO ready VALUES (?, ?)", (track, pid))
+                    state.execute("INSERT INTO ready (track, play, size, sha256) VALUES (?, ?, ?, ?)", (track, pid, size, digest))
                     state.commit()
                     finished.add(track)
                     del waiting[track]

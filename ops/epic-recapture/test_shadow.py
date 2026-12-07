@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -133,6 +134,65 @@ class Media(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             shadow.cut(self.spool, self.out, self.epoch+1, self.epoch+3, 2, now=time.time())
         self.assertEqual(self.out.read_bytes(), b"preserve")
+
+    def saved_restart(self, mode):
+        log = self.root / "chrome.log"
+        log.touch()
+        targets = self.root / "targets.json"
+        targets.write_text(json.dumps({T1: 4, T2: 4}))
+        out = self.root / "private"
+        out.mkdir(mode=0o700)
+        ready = out / (T1 + ".mp4")
+        missing = out / (T2 + ".mp4")
+        self.seg(0)
+        self.seg(4)
+        size, digest = shadow.cut(self.spool, ready, self.epoch, self.epoch+4, 4, now=time.time())
+        shutil.copyfile(ready, missing)
+        other_play = "00000000-0000-4000-8000-000000000006"
+        with sqlite3.connect(out / "probe.sqlite") as state:
+            state.execute("CREATE TABLE ready(track TEXT PRIMARY KEY, play TEXT UNIQUE)")
+            state.executemany("INSERT INTO ready VALUES (?, ?)", [(T1, PLAY), (T2, other_play)])
+            if mode != "legacy":
+                state.execute("ALTER TABLE ready ADD COLUMN size INTEGER")
+                state.execute("ALTER TABLE ready ADD COLUMN sha256 TEXT")
+                state.execute("UPDATE ready SET size=?, sha256=?", (size, digest))
+        if mode == "missing":
+            missing.unlink()
+        elif mode == "modified":
+            with missing.open("r+b") as f:
+                first = f.read(1)
+                f.seek(0)
+                f.write(bytes([first[0] ^ 1]))
+        cmd = ["python3", str(Path(shadow.__file__)), "--log", str(log),
+               "--spool", str(self.spool), "--output", str(out), "--targets", str(targets),
+               "--origin", ORIGIN, "--offset", "0", "--watch-seconds", "1"]
+        result = subprocess.run(cmd, text=True, capture_output=True, timeout=8)
+        with sqlite3.connect(out / "probe.sqlite") as state:
+            self.assertEqual(state.execute("SELECT count(*) FROM ready").fetchone()[0], 2)
+        self.assertTrue(ready.is_file())
+        return result, missing
+
+    def test_restart_rejects_missing_ready_media(self):
+        result, path = self.saved_restart("missing")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("preserve and reconcile", result.stderr)
+        self.assertFalse(path.exists())
+
+    def test_restart_rejects_same_size_modified_media(self):
+        result, path = self.saved_restart("modified")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("preserve and reconcile", result.stderr)
+        self.assertTrue(path.exists())
+
+    def test_restart_accepts_exact_receipts(self):
+        result, _ = self.saved_restart("intact")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_restart_rejects_legacy_unbound_receipts(self):
+        result, path = self.saved_restart("legacy")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("preserve and reconcile", result.stderr)
+        self.assertTrue(path.exists())
 
     def test_cli_follows_fresh_log_through_real_cut(self):
         self.epoch = int(time.time()) - 1
