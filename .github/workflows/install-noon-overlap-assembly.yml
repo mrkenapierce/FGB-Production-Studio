@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 601f0b800cddab67e685bbaba4b2ba7b0e735368
+          ref: 6de148e96517bc78cba12a8a55f91d1ae1d58052
           persist-credentials: false
       - name: Verify committed bytes and decode complete synthetic noon replay
         shell: bash
         run: |
           set -euo pipefail
           cd ops/epic-noon
-          printf '%s\n' '2768512d464be188470fe84128f6128c7ae7ac3714a536686bbbdb8bf4a4f412  noon_assemble.py' 'db972ffa2c14819691c4ce4c66be9d6d43020aeb0eec4c4af7e0976c7547f022  patch_daily.py' 'dc88f50831d9265f04ef844de3f346437c19e72d344fd7508c6f1dc38dc010d5  test_noon_assemble.py' | sha256sum -c
+          printf '%s\n' '2768512d464be188470fe84128f6128c7ae7ac3714a536686bbbdb8bf4a4f412  noon_assemble.py' 'db972ffa2c14819691c4ce4c66be9d6d43020aeb0eec4c4af7e0976c7547f022  patch_daily.py' 'eb4580fe7771ea57a8d98b055d12259e403c2f14b3f4e357e7bbbbe25f266443  test_noon_assemble.py' | sha256sum -c
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; fi
           ffmpeg -version
           python3 -m unittest -v
