@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           cd ops/epic-noon
-          printf '%s\n' '8a789fb4900d778c1f663f3c8ba0f2fbc4b05046327f5e3fa9b0eadc42523ffb  preserve.py' '188cf007f2fb522af504d749a143c51d50a6f4de34b5aee4d211ea04fb301a3f  test_preserve.py' | sha256sum -c
+          printf '%s\n' 'da680b1e8da0170192dc6a487d7e2925118f0426416feb0be93830e4dd3639e0  preserve.py' '7fdf00fc036564a12118d3fb05a795cd73b610690f7b127d27ecc2cdad8d9dfe  test_preserve.py' | sha256sum -c
           python3 -m unittest -v
       - name: Dry run on rolling files and install only the noon helper
         env:
@@ -42,7 +42,7 @@ jobs:
           umask 077
           p=/opt/epic-power-hour/preserve.py
           expected_old=8ade1f6e8dda1f6e53cb365cf803628ca02ab6cdf4133d18b9858a5f20d02852
-          expected_new=8a789fb4900d778c1f663f3c8ba0f2fbc4b05046327f5e3fa9b0eadc42523ffb
+          expected_new=da680b1e8da0170192dc6a487d7e2925118f0426416feb0be93830e4dd3639e0
           test -f "$p" && test ! -L "$p"
           sha=$(sha256sum "$p" | cut -d' ' -f1)
           if [ "$sha" = "$expected_new" ]; then
