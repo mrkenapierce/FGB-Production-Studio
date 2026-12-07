@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import noon_assemble as a
 import preserve
-from patch_daily import patch
+from patch_daily import patch as patch_worker
 
 class AssembleTests(unittest.TestCase):
     def test_actual_off_grid_shape(self):
@@ -50,13 +50,13 @@ for folder in []:
 for other in []:
     publish(other)
 """
-        edited=patch(source)
+        edited=patch_worker(source)
         self.assertIn('noon_assemble.from_worker',edited)
         self.assertIn('fail(e)',edited)
         self.assertIn('publish(other)',edited)
         self.assertNotIn('expected=',edited)
         with self.assertRaises(ValueError):
-            patch(edited)
+            patch_worker(edited)
 
     def test_actual_3600_second_off_grid_output(self):
         with tempfile.TemporaryDirectory() as d:
