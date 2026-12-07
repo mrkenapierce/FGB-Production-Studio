@@ -1,0 +1,104 @@
+name: EPIC closed archive coverage check (read-only)
+on:
+  push:
+    branches: ['epic/archive-coverage-check-20261207']
+    paths: ['.github/workflows/epic-closed-archive-coverage-check.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Check two recording windows without exporting any media
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY" || { echo "OVH archive connection credential unavailable"; exit 1; }
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 110 nice -n 19 ionice -c 3 python3 -B -' <<'REMOTE'
+          import datetime as dt
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import time
+
+          ROOT = Path('/srv/cnt-archive/rolling')
+          WINDOWS = [
+              ('A', '2026-12-07T02:57:03+00:00', '2026-12-07T03:17:39+00:00'),
+              ('B', '2026-12-07T03:38:57+00:00', '2026-12-07T03:55:11+00:00'),
+          ]
+          pattern = re.compile(r'live-(\d{8})-(\d{6})-?([+-]\d{4})\.ts')
+          if not ROOT.is_dir():
+              raise SystemExit('CNT archive unavailable')
+          files = []
+          for p in ROOT.iterdir():
+              if not (m := pattern.fullmatch(p.name)):
+                  continue
+              try:
+                  s = p.lstat()
+                  stamp = dt.datetime.strptime(''.join(m.groups()), '%Y%m%d%H%M%S%z').timestamp()
+              except (OSError, ValueError):
+                  continue
+              if stat.S_ISREG(s.st_mode) and s.st_size > 0:
+                  files.append((stamp, p, s))
+          files.sort()
+          print(f'nonempty_rolling_segments={len(files)}')
+          for label, start, end in WINDOWS:
+              lo, hi = (dt.datetime.fromisoformat(x).timestamp() for x in (start, end))
+              prior = [i for i, (ts, _, _) in enumerate(files) if ts <= lo]
+              if not prior or files[-1][0] < hi:
+                  print(f'window_{label}=no_closed_boundary_coverage')
+                  continue
+              cursor = lo
+              n = 0
+              result = 'no_closed_boundary_coverage'
+              for i in range(prior[-1], len(files)-1):
+                  ts, p, s = files[i]
+                  if ts >= hi:
+                      break
+                  if time.time() - s.st_mtime < 30:
+                      result = 'segment_not_stable'
+                      break
+                  try:
+                      raw = subprocess.check_output(['ffprobe','-v','error','-show_entries',
+                          'stream=codec_type:format=duration','-of','json',str(p)],
+                          timeout=8, stderr=subprocess.DEVNULL)
+                      d = json.loads(raw)
+                      media = {x.get('codec_type') for x in d.get('streams', [])}
+                      dur = float(d['format']['duration'])
+                      now = p.lstat()
+                      if (now.st_ino, now.st_size, now.st_mtime_ns) != (s.st_ino, s.st_size, s.st_mtime_ns):
+                          result = 'source_changed'
+                          break
+                  except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+                      result = 'unreadable_segment'
+                      break
+                  if not {'audio','video'} <= media:
+                      result = 'missing_audio_or_video'
+                      break
+                  if not 0 < dur <= 1800 or ts > cursor + 1.5 or abs(ts + dur - files[i+1][0]) > 2:
+                      result = 'gap_or_clock_mismatch'
+                      break
+                  cursor = min(ts + dur, files[i+1][0])
+                  n += 1
+                  if cursor >= hi:
+                      result = 'candidate_coverage_not_decoded'
+                      break
+              print(f'window_{label}={result}; segments_checked={n}')
+          print('read_only_archive_check_finished')
+          REMOTE
