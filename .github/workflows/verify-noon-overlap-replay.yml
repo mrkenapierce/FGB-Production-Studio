@@ -1,0 +1,69 @@
+name: Verify repaired noon replay read-only
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/verify-noon-overlap-replay.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check only December 7 noon media and service receipts
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
+          import datetime, hashlib, json, re, subprocess
+          from pathlib import Path
+          base=Path('/srv/epic-power-hour')
+          opt=Path('/opt/epic-power-hour')
+          print('checked_utc='+datetime.datetime.now(datetime.timezone.utc).isoformat(),flush=True)
+          for fname in ('preserve.py','noon_assemble.py','daily.py'):
+              p=opt/fname
+              if p.is_file() and not p.is_symlink():
+                  print(fname+'_sha='+hashlib.sha256(p.read_bytes()).hexdigest(),flush=True)
+          def run(args,secs=25):
+              return subprocess.run(args,timeout=secs,text=True,capture_output=True)
+          check=run(['python3','-B',str(opt/'preserve.py'),'--dry-run','--date','2026-12-07'])
+          try:
+              result=json.loads(check.stdout)
+              print('preservation='+json.dumps({k:result[k] for k in ('existing_hold','new_overlap','awaiting_close','complete','ranges')}),flush=True)
+          except (KeyError,ValueError):
+              print('preservation_receipt_unavailable',flush=True)
+          activity=run(['systemctl','is-active','epic-power-hour.service']).stdout.strip()
+          print('assembly_unit_activity='+activity,flush=True)
+          journal=run(['journalctl','--utc','--since=2026-12-07 18:40:00','-u','epic-power-hour.service','--no-pager','-o','cat','-n','200'])
+          for line in journal.stdout.splitlines():
+              m=re.match(r'^(Assembled verified archive|Awaiting complete protected archive|Incomplete protected archive|Archive assembly failed) 2026-12-07(?: ([A-Za-z]+))?$',line)
+              if m:
+                  print('today_worker_result='+m.group(0),flush=True)
+          files=[]
+          for p in base.glob('*/20261207T120000-0600.ts'):
+              q=p.parent
+              if p.is_file() and not p.is_symlink() and not q.is_symlink():
+                  files.append(p)
+          print('exact_output_files='+str(len(files)),flush=True)
+          for p in files[:2]:
+              r=run(['ffprobe','-v','error','-show_entries','stream=codec_type:format=duration','-of','json',str(p)])
+              if r.returncode:
+                  print('output_metadata_unavailable',flush=True)
+                  continue
+              data=json.loads(r.stdout)
+              types={s.get('codec_type') for s in data.get('streams',[])}
+              print('verified_output_metadata='+json.dumps({'audio':'audio' in types,'video':'video' in types,'duration':float(data['format']['duration']),'bytes':p.stat().st_size}),flush=True)
+          print('read_only_no_host_changes',flush=True)
+          REMOTE
