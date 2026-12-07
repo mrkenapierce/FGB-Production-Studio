@@ -39,7 +39,7 @@ class PrivateRecoveryTests(unittest.TestCase):
                     self.assertIn('notifySubscribers=false',url)
                     return 200,{'Location':path},b''
                 if data==b'':return 308,{},b''
-                self.assertEqual(data,b'synthetic')
+                self.assertEqual(b''.join(data),b'synthetic')
                 return 201,{},u.encode({'id':vid})
             with patch.object(u,'READY',root),patch.object(u,'check_source',return_value=(p,{'sha256':'v','bytes':9})),patch.object(u,'local_run',return_value=(('job','owner'),'title','desc')),patch.object(u,'authorize',return_value={}),patch.object(u,'identity',return_value='playlist'),patch.object(u,'scan'),patch.object(u,'verify',return_value=('PT1M','processing','uploaded')),patch.object(u,'request',side_effect=remote):
                 u.upload('A',b'safe')
