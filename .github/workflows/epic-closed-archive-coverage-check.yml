@@ -43,8 +43,12 @@ jobs:
               try:
                   with urlopen(Request(url,headers=headers,data=data),timeout=18) as resp:
                       return json.load(resp)
-              except (HTTPError,URLError,OSError,ValueError):
-                  return {}
+              except HTTPError as exc:
+                  try: result=json.load(exc)
+                  except (ValueError,OSError): result={}
+                  return {'http':exc.code,'error':result.get('error') if isinstance(result,dict) else None}
+              except (URLError,OSError,ValueError):
+                  return {'http':0}
           def epic(action,job,owner):
               data=json.dumps({'action':action,'episodeId':job,'owner':owner},separators=(',',':')).encode()
               ts=str(int(time.time()))
@@ -69,7 +73,10 @@ jobs:
                   continue
               result=epic('epic_episode_token',p.stem,owner)
               if result.get('ok') is not True or result.get('targetChannelId')!=target or not result.get('accessToken'):
-                  print(f'{label}: existing publisher rejected authorization')
+                  allow={'claim_conflict','not_ready','identity_mismatch','permission_denied','upload_unavailable','publication_store_unavailable','epic_publication_disabled','job_not_found','already_posted','unauthorized','forbidden','invalid_body','not_configured','unknown_channel','invalid_signature','missing_signature','stale_timestamp','token_permission_denied'}
+                  safe=result.get('error')
+                  if not isinstance(safe,str) or safe not in allow: safe='unclassified'
+                  print(f"{label}: existing publisher rejected authorization; HTTP={result.get('http',200)}; category={safe}")
                   continue
               token=result['accessToken']
               mine=yt(token,'channels',part='id,contentDetails',mine='true').get('items',[])
