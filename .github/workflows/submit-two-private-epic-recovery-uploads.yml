@@ -1,0 +1,46 @@
+name: Submit only two approved private EPIC recovery uploads
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/submit-two-private-epic-recovery-uploads.yml]
+permissions:
+  contents: read
+concurrency:
+  group: epic-standalone-manual-recovery-dec07
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 53
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f9ead10ab39b2709912919241b977adaac11f5c6
+          persist-credentials: false
+      - name: Verify pinned source and run private upload safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f9ead10ab39b2709912919241b977adaac11f5c6
+          cd ops/epic-recapture/manual-recovery
+          python3 -m unittest -v test_private_upload
+      - name: Upload privately through the existing exact EPIC owner connection
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 2950 nice -n 19 ionice -c 3 python3 -B -' \
+            < ops/epic-recapture/manual-recovery/private_upload.py
