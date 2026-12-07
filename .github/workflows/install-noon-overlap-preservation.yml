@@ -1,0 +1,80 @@
+name: Install tested EPIC noon preservation helper
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/install-noon-overlap-preservation.yml]
+permissions:
+  contents: read
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 558a53807b51ef5d45aa43d4126532452a73cba9
+          persist-credentials: false
+      - name: Verify exact tested helper and run regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ops/epic-noon
+          printf '%s\n' '8a789fb4900d778c1f663f3c8ba0f2fbc4b05046327f5e3fa9b0eadc42523ffb  preserve.py' '188cf007f2fb522af504d749a143c51d50a6f4de34b5aee4d211ea04fb301a3f  test_preserve.py' | sha256sum -c
+          python3 -m unittest -v
+      - name: Dry run on rolling files and install only the noon helper
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          {
+            cat <<'REMOTE_START'
+          set -eu
+          umask 077
+          p=/opt/epic-power-hour/preserve.py
+          expected_old=8ade1f6e8dda1f6e53cb365cf803628ca02ab6cdf4133d18b9858a5f20d02852
+          expected_new=8a789fb4900d778c1f663f3c8ba0f2fbc4b05046327f5e3fa9b0eadc42523ffb
+          test -f "$p" && test ! -L "$p"
+          sha=$(sha256sum "$p" | cut -d' ' -f1)
+          if [ "$sha" = "$expected_new" ]; then
+            echo 'Already installed; verifying without reinstallation'
+            nice -n 19 python3 -B "$p" --dry-run --date 2026-12-07
+            exit 0
+          fi
+          test "$sha" = "$expected_old"
+          systemctl is-active --quiet epic-noon-preserve.timer
+          stage=$(mktemp /opt/epic-power-hour/.preserve-overlap.XXXXXX)
+          trap 'rm -f "$stage"' EXIT
+          cat > "$stage" <<'EXACT_HELPER'
+          REMOTE_START
+            cat ops/epic-noon/preserve.py
+            cat <<'REMOTE_END'
+          EXACT_HELPER
+          printf '%s  %s\n' "$expected_new" "$stage" | sha256sum -c
+          nice -n 19 python3 -B "$stage" --dry-run --date 2026-12-07
+          target_owner=$(systemctl show epic-noon-preserve.service -p User --value)
+          case "$target_owner" in ""|root) :;; *) echo 'Unexpected preservation service user; no install'; exit 1;; esac
+          # Reuse the production helper lock internally. No recorder or service restart.
+          nice -n 19 python3 -B "$stage" --date 2026-12-07
+          test "$(sha256sum "$p" | cut -d' ' -f1)" = "$expected_old"
+          backup=$(mktemp /opt/epic-power-hour/.preserve-before-overlap.XXXXXX)
+          cp -p -- "$p" "$backup"
+          chmod --reference="$p" "$stage"
+          chown --reference="$p" "$stage"
+          mv -T -- "$stage" "$p"
+          printf '%s  %s\n' "$expected_new" "$p" | sha256sum -c
+          nice -n 19 python3 -B "$p" --dry-run --date 2026-12-07
+          systemctl is-active --quiet epic-noon-preserve.timer
+          echo 'Preservation helper installed; stream, recorder and publishing units untouched'
+          REMOTE_END
+          } | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 120 bash -s'
