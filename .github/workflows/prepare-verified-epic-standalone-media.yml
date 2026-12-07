@@ -1,0 +1,138 @@
+name: Prepare verified EPIC standalone recovery media
+on:
+  push:
+    branches: [epic/archive-coverage-check-20261207]
+    paths: [.github/workflows/prepare-verified-epic-standalone-media.yml]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - name: Recreate the two verified clips from the protected source without uploading
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 1850 nice -n 19 ionice -c 3 python3 -B -' <<'REMOTE'
+          import array, datetime, fcntl, hashlib, json, math, os, random, re, shutil, stat, subprocess
+          from pathlib import Path
+          
+          HOLDS=Path('/srv/cnt-archive/state/epic-recovery-holds/20261207-replay')
+          OUT=Path('/srv/cnt-archive/state/epic-recovery-ready/20261207-replay')
+          EXPECTED={
+              'A': ('2026-12-07T02:57:05.297625+00:00',1230.636003),
+              'B': ('2026-12-07T03:39:00.335625+00:00',967.363997),
+          }
+          FINGERPRINTS={"A":[[12,"424266214a3d15bfc3bd92a205a79800295033ad9227bfd7"],[615.318,"7d0f38d0c091860b33d73382e640f67daf823e21552f30ba"],[1215.636,"27645792e02d69a7811229b53733991c1796531114512749"]],"B":[[12,"4982e8826d76ecee5d16b4e39767db7f5797c61141b2ad55"],[483.682,"c9f8ee6d1b4f405e627ec2465ad19316bf2d15146dbaf73f"],[952.364,"16e22b7cd07e103794fb2ba976021429526eb844f44b4e14"]]}
+          PROJECTIONS=[[1 if random.Random(160823+j*163+i).getrandbits(1) else -1 for i in range(160)] for j in range(192)]
+          def ff(*args):
+              return ['nice','-n','19','ionice','-c','3',*args]
+          def sha(path):
+              with path.open('rb') as f:
+                  return hashlib.file_digest(f,'sha256').hexdigest()
+          def pp(path, duration):
+              z=json.loads(subprocess.check_output(ff('ffprobe','-v','error','-show_entries','stream=codec_type,duration','-of','json',str(path)),timeout=30))
+              result={x['codec_type']:float(x.get('duration',0)) for x in z.get('streams',[])}
+              if not all(abs(result.get(k,0)-duration)<0.75 for k in ('audio','video')):
+                  raise RuntimeError('missing stream or duration mismatch')
+          def bitprint(seq):
+              avg=sum(seq)/160
+              return sum((sum((x-avg)*v for x,v in zip(seq,w))>=0)<<i for i,w in enumerate(PROJECTIONS))
+          def verify_narration(path, label):
+              scores=[]
+              for at, expected in FINGERPRINTS[label]:
+                  out=subprocess.check_output(ff('ffmpeg','-nostdin','-v','error','-ss',str(at-0.40),'-i',str(path),'-t','8.8','-map','0:a:0','-ac','1','-ar','4000','-f','s16le','-'),timeout=45)
+                  pcm=array.array('h',out)
+                  if len(pcm)<35200:
+                      raise RuntimeError('short audio fingerprint sample')
+                  energy=[0]+list(__import__('itertools').accumulate(x*x for x in pcm))
+                  exp=int(expected,16)
+                  best=0
+                  for offset in range(0,3201,40):
+                      f=[round(math.log1p(math.sqrt((energy[offset+(k+1)*200]-energy[offset+k*200])/200)),1) for k in range(160)]
+                      best=max(best,192-(bitprint(f)^exp).bit_count())
+                  scores.append(best)
+              if min(scores)<167:
+                  raise RuntimeError('recovered media fails narration identity check')
+              return scores
+          
+          def inventory(label, start, duration):
+              found=[]
+              for p in (HOLDS/label).glob('live-*.ts'):
+                  m=re.fullmatch(r'live-(\d{8})-(\d{6})-?([+-]\d{4})\.ts',p.name)
+                  state=p.lstat()
+                  if not m or not stat.S_ISREG(state.st_mode) or state.st_size<1024:
+                      raise RuntimeError('unexpected archive content')
+                  t=datetime.datetime.strptime(''.join(m.groups()),'%Y%m%d%H%M%S%z').timestamp()
+                  found.append((t,p,state))
+              found.sort()
+              if len(found)!=3 or not 0<=start-found[0][0]<600 or start+duration>found[-1][0]+610:
+                  raise RuntimeError('archive source inventory not verified')
+              return found
+          
+          def identity(s):
+              return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)
+          def main():
+              os.umask(0o077)
+              if not HOLDS.is_dir() or HOLDS.is_symlink():
+                  raise RuntimeError('original protected archive unavailable')
+              OUT.mkdir(mode=0o700,parents=True,exist_ok=True)
+              if OUT.is_symlink() or shutil.disk_usage(OUT).free<9*1024**3:
+                  raise RuntimeError('storage or directory check failed')
+              with (OUT/'.prepare.lock').open('a') as lock:
+                  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                  for label,(when,duration) in EXPECTED.items():
+                      start=datetime.datetime.fromisoformat(when).timestamp()
+                      found=inventory(label,start,duration)
+                      result=OUT/(label+'.mp4')
+                      if not result.exists() and not result.is_symlink():
+                          listing=OUT/(label+'.ffconcat')
+                          listing.write_text('ffconcat version 1.0\n'+''.join("file '"+str(p)+"'\n" for _,p,_ in found))
+                          part=OUT/(label+'.part.mp4')
+                          if part.exists() or part.is_symlink():
+                              raise RuntimeError('existing partial media requires review')
+                          try:
+                              subprocess.run(ff('ffmpeg','-nostdin','-v','error','-xerror','-threads','1','-f','concat','-safe','0','-i',str(listing),
+                                  '-ss',str(start-found[0][0]),'-t',str(duration),'-map','0:v:0','-map','0:a:0','-c:v','libx264','-preset','ultrafast','-threads','1','-crf','21','-af','aresample=async=1:min_hard_comp=0.25','-fps_mode','passthrough','-c:a','aac','-movflags','+faststart',str(part)),check=True,timeout=1000)
+                              pp(part,duration)
+                              scores=verify_narration(part,label)
+                              for _,p,old in found:
+                                  if identity(p.lstat())!=identity(old):
+                                      raise RuntimeError('protected source changed')
+                              subprocess.run(ff('ffmpeg','-nostdin','-v','error','-xerror','-threads','1','-i',str(part),'-map','0:v:0','-map','0:a:0','-f','null','-'),check=True,timeout=420)
+                              os.link(part,result)
+                          finally:
+                              part.unlink(missing_ok=True)
+                      else:
+                          if result.is_symlink() or not result.is_file():
+                              raise RuntimeError('unsafe output path')
+                          pp(result,duration)
+                          scores=verify_narration(result,label)
+                      rec={'bytes':result.stat().st_size,'sha256':sha(result),'seconds':duration,'fingerprints':scores}
+                      receipt=OUT/(label+'.json')
+                      if receipt.exists() and json.loads(receipt.read_text())!=rec:
+                          raise RuntimeError('existing media receipt changed')
+                      if not receipt.exists():
+                          with receipt.open('x') as f:
+                              json.dump(rec,f)
+                              f.flush()
+                              os.fsync(f.fileno())
+                      print(f'{label}: protected media ready; duration={duration:.3f}s; audio identity={scores}; bytes={rec["bytes"]}',flush=True)
+              print('media_ready_no_upload',flush=True)
+          if __name__=='__main__':
+              main()
+          REMOTE
