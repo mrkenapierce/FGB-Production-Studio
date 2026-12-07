@@ -5,16 +5,26 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 07 Dec 2026 09:18:53 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 23:05:30 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>6 INSTANT takeaways from NFL Week 13: Bears &amp; 49ers are unstoppable, Browns make a statement</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: 6 INSTANT takeaways from NFL Week 13: Bears &amp; 49ers are unstoppable, Browns make a statement</description>
-      <link>https://sports.yahoo.com/nfl/article/6-instant-takeaways-from-nfl-week-13-bears--49ers-are-unstoppable-browns-make-a-statement-070451909.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-32d518bc642573140ed6</guid>
-      <pubDate>Mon, 07 Dec 2026 07:04:51 GMT</pubDate>
+      <title>Caleb Williams trolls Liam Coen after the Bears&apos; win over the Jaguars</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Caleb Williams trolls Liam Coen after the Bears&apos; win over the Jaguars</description>
+      <link>https://sports.yahoo.com/nfl/articles/caleb-williams-trolls-liam-coen-223003790.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-94c838641b18b7e22721</guid>
+      <pubDate>Mon, 07 Dec 2026 22:30:03 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears vs. Jaguars Game Balls: Rome Odunze Lights The Secondary On Fire</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Jaguars Game Balls: Rome Odunze Lights The Secondary On Fire</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-vs-jaguars-game-balls-221923953.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-e5991bf4485aed7c0649</guid>
+      <pubDate>Mon, 07 Dec 2026 22:19:23 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
@@ -24,9 +34,29 @@
       <description>Football&apos;s Greatest Bears news brief from CBS Sports: Week 13 grades for every team: Bengals get failing grade, 49ers and Bears both earn &apos;A-&apos;</description>
       <link>https://www.cbssports.com/nfl/news/nfl-week-13-grades-for-all-32-teams-bengals-fail-49ers-bears-bills/</link>
       <guid isPermaLink="false">footballs-greatest-bears-news-fe84c96d873757c35e65</guid>
-      <pubDate>Mon, 07 Dec 2026 04:37:55 GMT</pubDate>
+      <pubDate>Mon, 07 Dec 2026 14:11:12 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Caleb Williams Expertly Trolls Liam Coen After Bears&apos; Decisive Win Over Jaguars</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Caleb Williams Expertly Trolls Liam Coen After Bears&apos; Decisive Win Over Jaguars</description>
+      <link>https://www.si.com/nfl/bears/onsi/caleb-williams-expertly-trolls-liam-coen-bears-decisive-win-jaguars</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-1ef4b2cfc15fddf2c5df</guid>
+      <pubDate>Mon, 07 Dec 2026 13:20:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Liam Coen&apos;s Postgame Remarks After Chicago Bears Victory Miss the Mark</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Liam Coen&apos;s Postgame Remarks After Chicago Bears Victory Miss the Mark</description>
+      <link>https://www.si.com/nfl/bears/onsi/liam-coen-comments-week-13-jaguars</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bcde627bc5395039cdac</guid>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
@@ -50,43 +80,13 @@
     </item>
 
     <item>
-      <title>NFL Power Rankings entering Week 13: Da Bears are for real, Bills take a hit, Steelers survive</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: NFL Power Rankings entering Week 13: Da Bears are for real, Bills take a hit, Steelers survive</description>
-      <link>https://sports.yahoo.com/nfl/articles/nfl-power-rankings-entering-week-045236279.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-c1f62ac885e37ef62a33</guid>
-      <pubDate>Sun, 06 Dec 2026 20:51:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Bears find way to &apos;crack the code&apos; in seventh straight win</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears find way to &apos;crack the code&apos; in seventh straight win</description>
-      <link>https://www.espn.com/nfl/story/_/id/50709168/bears-defense-ben-johnson-caleb-williams</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-c27a92de46c99d4623b0</guid>
-      <pubDate>Sun, 06 Dec 2026 17:12:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
-      <title>Week 13 NFL odds, lines, totals, spreads for every game, including Browns-Bengals, Bears-Jaguars, Giants-49ers</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Week 13 NFL odds, lines, totals, spreads for every game, including Browns-Bengals, Bears-Jaguars, Giants-49ers</description>
-      <link>https://www.cbssports.com/betting/news/week-13-nfl-odds-betting-lines-totals-spreads/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f8df673be0f33be055a7</guid>
-      <pubDate>Sun, 06 Dec 2026 17:09:45 GMT</pubDate>
+      <title>Bears&apos; Sam Roush: Catchless in Week 13</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Sam Roush: Catchless in Week 13</description>
+      <link>https://www.cbssports.com/fantasy/football/news/bears-sam-roush-catchless-in-week-13/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d67d0240523d27b1b646</guid>
+      <pubDate>Sun, 06 Dec 2026 20:31:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Jaylon Johnson Made Bears History in Week 13 as Embattled CB&apos;s Redemption Story Continues</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Jaylon Johnson Made Bears History in Week 13 as Embattled CB&apos;s Redemption Story Continues</description>
-      <link>https://www.si.com/nfl/bears/onsi/jaylon-johnson-bears-history-week-13-jaguars</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-cbe5643be7de68dc18e1</guid>
-      <pubDate>Sun, 06 Dec 2026 16:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
