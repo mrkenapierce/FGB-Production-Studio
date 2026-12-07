@@ -1,3 +1,4 @@
+import json
 import tempfile
 import subprocess
 import unittest
@@ -67,8 +68,12 @@ for other in []:
             target=d/'ready.ts'
             spans=[(x,x+600,p) for x in range(-599,3002,600)]
             pieces=a.plan(spans,0,3600)
-            a.assemble(pieces,target,3600,preserve.probe,timeout=150,min_headroom=0)
-            self.assertAlmostEqual(preserve.probe(target),3600,delta=1.0)
+            def verify(path):
+                data=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type','-of','json',str(path)]))
+                self.assertTrue({'audio','video'} <= {s['codec_type'] for s in data['streams']})
+                return float(data['format']['duration'])
+            a.assemble(pieces,target,3600,verify,timeout=180,min_headroom=0)
+            self.assertAlmostEqual(verify(target),3600,delta=1.0)
             subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-threads','1','-i',str(target),'-f','null','-'],check=True)
             with self.assertRaises(FileExistsError):
                 a.assemble(pieces,target,3600,preserve.probe,min_headroom=0)
