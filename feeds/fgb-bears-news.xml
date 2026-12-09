@@ -5,28 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 04:55:37 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 18:35:53 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Chicago Bears week 14 power rankings roundup</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears week 14 power rankings roundup</description>
-      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-week-14-power-031302150.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-bca0517b4267ad2fb6ea</guid>
-      <pubDate>Wed, 09 Dec 2026 03:13:02 GMT</pubDate>
+      <title>Bears’ Jaylon Johnson is the Week 13 NFC Defensive Player of the Week</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears’ Jaylon Johnson is the Week 13 NFC Defensive Player of the Week</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-jaylon-johnson-week-13-183000044.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-95372d4391c2bdbd403b</guid>
+      <pubDate>Wed, 09 Dec 2026 18:30:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Confidence and Expectations Check for the Chicago Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Confidence and Expectations Check for the Chicago Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/confidence-expectations-check-chicago-bears-023248881.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-89242fd6f80e7d35f56e</guid>
-      <pubDate>Wed, 09 Dec 2026 02:32:48 GMT</pubDate>
+      <title>Bears CB Jaylon Johnson named NFC Defensive Player of the Week</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Bears CB Jaylon Johnson named NFC Defensive Player of the Week</description>
+      <link>https://www.chicagobears.com/news/bears-cb-jaylon-johnson-named-nfc-defensive-player-of-the-week</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-98b97be9a8273b9e51d7</guid>
+      <pubDate>Wed, 09 Dec 2026 17:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Criticizing Caleb Williams and the Chicago Bears is good for business</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Criticizing Caleb Williams and the Chicago Bears is good for business</description>
+      <link>https://sports.yahoo.com/nfl/articles/criticizing-caleb-williams-chicago-bears-170000324.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d4af745d5bbf4949bc2c</guid>
+      <pubDate>Wed, 09 Dec 2026 17:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears honor UK superfan Martin Haig with Super Bowl surprise</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Bears honor UK superfan Martin Haig with Super Bowl surprise</description>
+      <link>https://www.chicagobears.com/news/bears-honor-uk-superfan-martin-haig-with-super-bowl-surprise</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-af33b7ea9bc56a4455d8</guid>
+      <pubDate>Wed, 09 Dec 2026 15:03:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Bears CB Jaylon Johnson finding his groove at perfect time</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears CB Jaylon Johnson finding his groove at perfect time</description>
+      <link>https://www.espn.com/nfl/story/_/id/50725097/bears-jaylon-johnson-contract</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-a5d50bcf25cef4b5ac17</guid>
+      <pubDate>Wed, 09 Dec 2026 03:33:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
 
     <item>
@@ -40,26 +70,6 @@
     </item>
 
     <item>
-      <title>Chicago Bears announce roster moves</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears announce roster moves</description>
-      <link>https://www.chicagobears.com/news/chicago-bears-announce-roster-moves-december-8-2026</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1287581bb4d612b547eb</guid>
-      <pubDate>Tue, 08 Dec 2026 22:02:11 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>What Tyrique Stevenson&apos;s Release Means For Chicago Bears&apos; Secondary</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: What Tyrique Stevenson&apos;s Release Means For Chicago Bears&apos; Secondary</description>
-      <link>https://www.si.com/nfl/bears/onsi/tyrique-stevenson-release-impact-bears-secondary</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-74b5a1c9b62a636ac18e</guid>
-      <pubDate>Tue, 08 Dec 2026 15:03:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
       <title>Bears cut ex-starting CB Tyrique Stevenson after recent decrease in playing time</title>
       <description>Football&apos;s Greatest Bears news brief from ESPN: Bears cut ex-starting CB Tyrique Stevenson after recent decrease in playing time</description>
       <link>https://www.espn.com/nfl/story/_/id/50725312/sources-bears-cutting-former-starting-cb-tyrique-stevenson</link>
@@ -70,23 +80,13 @@
     </item>
 
     <item>
-      <title>Un Tió de Nadal de los Bears visitó el RCDE Stadium</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Un Tió de Nadal de los Bears visitó el RCDE Stadium</description>
-      <link>https://www.chicagobears.com/video/un-tio-de-nadal-de-los-bears-visito-el-rcde-stadium</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-06477ba9a1a3611db9eb</guid>
-      <pubDate>Tue, 08 Dec 2026 13:51:00 GMT</pubDate>
+      <title>Prisco&apos;s NFL Week 14 Power Rankings: Steelers changing the narrative, Bears climb to No. 2</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Prisco&apos;s NFL Week 14 Power Rankings: Steelers changing the narrative, Bears climb to No. 2</description>
+      <link>https://www.cbssports.com/nfl/news/priscos-nfl-week-14-power-rankings-steelers-changing-narrative-bears-climb/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-fdd9cc04ad42f0866eba</guid>
+      <pubDate>Tue, 08 Dec 2026 09:59:24 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Bears are releasing veteran CB Tyrique Stevenson, per sources....</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears are releasing veteran CB Tyrique Stevenson, per sources....</description>
-      <link>https://www.espn.com/contributor/adam-schefter/7e50f5d1c8f36</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-16048803b6cce0370961</guid>
-      <pubDate>Tue, 08 Dec 2026 13:35:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
   </channel>
 </rss>
