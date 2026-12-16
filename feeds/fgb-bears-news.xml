@@ -5,9 +5,39 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 16 Dec 2026 17:36:09 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 23:33:49 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Bears vs. Bills Injury Report: Coby Bryant Returns To Practice</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Bills Injury Report: Coby Bryant Returns To Practice</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-vs-bills-injury-report-225703658.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-8cb71a663e2dbc167a6e</guid>
+      <pubDate>Wed, 16 Dec 2026 22:57:03 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bills add another defensive lineman to injury report ahead of Bears game</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bills add another defensive lineman to injury report ahead of Bears game</description>
+      <link>https://sports.yahoo.com/nfl/articles/bills-add-another-defensive-lineman-221847345.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-9bb2fee910002b53c2a2</guid>
+      <pubDate>Wed, 16 Dec 2026 22:18:47 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Roster Moves: Bears open 21-day practice window for safety Coby Bryant</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Roster Moves: Bears open 21-day practice window for safety Coby Bryant</description>
+      <link>https://www.chicagobears.com/news/bears-open-21-day-practice-window-for-safety-coby-bryant</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-a56ffe7b1a3229f75aaf</guid>
+      <pubDate>Wed, 16 Dec 2026 18:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
 
     <item>
       <title>Predicting full 14-team NFL playoff field heading into Week 15: Bills earn AFC&apos;s top seed, Bears win NFC North</title>
@@ -30,13 +60,23 @@
     </item>
 
     <item>
-      <title>Bears v. Dolphins Upon Further Review: A Closer Look at the Referees</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears v. Dolphins Upon Further Review: A Closer Look at the Referees</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-v-dolphins-upon-further-150000019.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-a77cc59189bab5754f5d</guid>
-      <pubDate>Wed, 16 Dec 2026 15:00:00 GMT</pubDate>
+      <title>The Bears Desperately Need to See How Logan Jones Can Hold up At Center</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: The Bears Desperately Need to See How Logan Jones Can Hold up At Center</description>
+      <link>https://www.si.com/nfl/bears/onsi/the-bears-desperately-need-to-see-how-logan-jones-can-hold-up-at-center</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-4266b795ffec4dab60b4</guid>
+      <pubDate>Wed, 16 Dec 2026 14:54:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Why Lions fans are being encouraged to vote Bears QB Caleb Williams into the Pro Bowl</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Why Lions fans are being encouraged to vote Bears QB Caleb Williams into the Pro Bowl</description>
+      <link>https://www.nytimes.com/athletic/7868854/2026/12/16/caleb-williams-pro-bowl-voting-lions-fans-bears-fifth-year-option/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-b1b5e878e70a6c359e25</guid>
+      <pubDate>Wed, 16 Dec 2026 14:47:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
 
     <item>
@@ -47,46 +87,6 @@
       <pubDate>Wed, 16 Dec 2026 14:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>NFL Insider: Two Starting Bears Defenders Viewed as &apos;Potential Cap Casualties&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: NFL Insider: Two Starting Bears Defenders Viewed as &apos;Potential Cap Casualties&apos;</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-cap-casualties-montez-sweat-jaylon-johnson</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-86fe81aaf3ae2097c6b1</guid>
-      <pubDate>Wed, 16 Dec 2026 08:30:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Why Stephen A. says Bears-Bills game is more important for Chicago</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Why Stephen A. says Bears-Bills game is more important for Chicago</description>
-      <link>https://www.espn.com/video/clip/_/id/50799593/why-stephen-says-bears-bills-game-more-important-chicago</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-ec922862f450579f450a</guid>
-      <pubDate>Wed, 16 Dec 2026 07:41:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
-      <title>&apos;GMFB&apos; provides initial thoughts on upcoming Bears-Bills matchup this Saturday</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: &apos;GMFB&apos; provides initial thoughts on upcoming Bears-Bills matchup this Saturday</description>
-      <link>https://www.nfl.com/videos/gmfb-provides-initial-thoughts-on-upcoming-bears-bills-matchup-this-saturday</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d3aaf51d9238d02ab461</guid>
-      <pubDate>Wed, 16 Dec 2026 07:26:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>3 causes for concern as the Bears face the Bills in Week 15</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: 3 causes for concern as the Bears face the Bills in Week 15</description>
-      <link>https://sports.yahoo.com/nfl/articles/3-causes-concern-bears-face-152524709.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d7dfc42e8b649b67c275</guid>
-      <pubDate>Wed, 16 Dec 2026 07:25:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
   </channel>
 </rss>
