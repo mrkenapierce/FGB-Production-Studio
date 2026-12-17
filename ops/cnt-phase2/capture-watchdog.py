@@ -43,7 +43,7 @@ DEFAULTS = {
     "origin_timeout": 5.0,
 }
 
-PAGE_FAILURES = {"no_page_target", "page_error", "wrong_page", "scene_missing", "page_loading"}
+PAGE_FAILURES = {"no_page_target", "page_error", "wrong_page", "scene_missing", "page_loading", "renderer_unresponsive"}
 CRASH_PATTERNS = re.compile(r"SIGTRAP|SIGSEGV|SIGILL|SIGBUS|Received signal|crash|Check failed|FATAL|Out of memory|OOM|oom|renderer|Renderer|GPU process|shared memory|/dev/shm", re.I)
 SECRETISH = re.compile(r"(?:https?|rtmps?|wss?)://[^\s\"<>]+|(?:[\w-]*(?:key|token|secret|signature|credential|authorization)[\w-]*)\s*[:=]\s*[^\s,;]+|Bearer\s+\S+", re.I)
 EVENTS_MAX_BYTES = 1_000_000
@@ -152,8 +152,10 @@ def ws_eval(ws_url, expression, timeout):
             if time.monotonic() > deadline: raise TimeoutError("evaluate timeout")
             s.settimeout(max(0.01, deadline - time.monotonic()))
             msg = json.loads(_ws_read(s))
-            if msg.get("method") in ("Inspector.targetCrashed", "Inspector.detached"):
+            if msg.get("method") == "Inspector.targetCrashed":
                 raise RuntimeError("crashed")
+            if msg.get("method") == "Inspector.detached":
+                raise ConnectionError("inspector detached")
             if msg.get("id") == 2:
                 if "error" in msg: raise RuntimeError(str(msg["error"].get("message", "error"))[:120])
                 res = msg.get("result", {})
@@ -190,7 +192,10 @@ def probe(c, process_exited=False, get=http_json, evaluate=ws_eval):
         return "renderer_unresponsive", {"why": "invalid debugger address"}
     try: info = evaluate(t["webSocketDebuggerUrl"], PROBE_JS, c["ws_timeout"])
     except TimeoutError: return "renderer_unresponsive", {}
-    except RuntimeError: return "renderer_crashed", {"why": "page evaluation failed"}
+    except RuntimeError as e:
+        # A DevTools evaluation error is not affirmative evidence of a crash.
+        if str(e) == "crashed": return "renderer_crashed", {"why": "explicit inspector crash"}
+        return "renderer_unresponsive", {"why": "page evaluation failed"}
     except Exception as e: return "renderer_unresponsive", {"why": type(e).__name__}
     detail = {k: info.get(k) for k in ("readyState", "hasScene", "sceneState", "raf", "heapMb")}
     if info.get("readyState") != "complete": return "page_loading", detail
