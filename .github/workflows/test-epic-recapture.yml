@@ -1,0 +1,26 @@
+name: Test EPIC recapture in isolation
+on:
+  pull_request:
+    paths:
+      - 'ops/epic-recapture/**'
+      - 'ops/epic-episode-publisher/epic-air-observer.py'
+      - '.github/workflows/test-epic-recapture.yml'
+  push:
+    branches: ['epic/recapture-shadow']
+    paths:
+      - 'ops/epic-recapture/**'
+      - '.github/workflows/test-epic-recapture.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Test synthetic media only
+        run: python3 -B -m unittest discover -s ops/epic-recapture -v
