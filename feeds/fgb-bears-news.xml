@@ -5,26 +5,26 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 17 Dec 2026 03:31:25 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 10:31:13 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Reviewing the Bears’ defensive PFN grades from Week 14 vs. Dolphins</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Reviewing the Bears’ defensive PFN grades from Week 14 vs. Dolphins</description>
-      <link>https://sports.yahoo.com/nfl/articles/reviewing-bears-defensive-pfn-grades-010000367.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-dbeda4e96868c9648601</guid>
-      <pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
+      <title>Lions blogger concocts diabolical plan to hurt Bears by voting Caleb Williams into the Pro Bowl, but it might backfire</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions blogger concocts diabolical plan to hurt Bears by voting Caleb Williams into the Pro Bowl, but it might backfire</description>
+      <link>https://sports.yahoo.com/nfl/breaking-news/article/lions-blogger-concocts-diabolical-plan-to-hurt-bears-by-voting-caleb-williams-into-the-pro-bowl-but-it-might-backfire-041917456.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-f7ad4f501e9c3cb7300f</guid>
+      <pubDate>Thu, 17 Dec 2026 04:18:03 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Miami Dolphins Fans: Your Post-Game Week 14 Vs Chicago Bears Takeaways</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Miami Dolphins Fans: Your Post-Game Week 14 Vs Chicago Bears Takeaways</description>
-      <link>https://sports.yahoo.com/nfl/articles/miami-dolphins-fans-post-game-010000941.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-296f307bae5f614b4326</guid>
-      <pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
+      <title>Bears QB Caleb Williams names Steph Curry his favorite point guard</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears QB Caleb Williams names Steph Curry his favorite point guard</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-qb-caleb-williams-names-090533516.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-f58621b1829f2ef10ab9</guid>
+      <pubDate>Thu, 17 Dec 2026 01:05:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
@@ -47,16 +47,6 @@
       <pubDate>Wed, 16 Dec 2026 21:52:19 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>NFC North Week 15 Preview | Lions vs. Vikings &amp; Bears vs. Bills | NFL Live</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: NFC North Week 15 Preview | Lions vs. Vikings &amp; Bears vs. Bills | NFL Live</description>
-      <link>https://www.espn.com/video/clip/_/id/50803141/nfc-north-week-15-preview-lions-vs-vikings-bears-vs-bills-nfl-live</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-e9a8c8a9cc9659cd095d</guid>
-      <pubDate>Wed, 16 Dec 2026 18:02:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
 
     <item>
@@ -87,6 +77,16 @@
       <pubDate>Wed, 16 Dec 2026 16:37:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
+    </item>
+
+    <item>
+      <title>Lions Fans Casting Pro Bowl Votes for Caleb Williams to Hurt Bears in Diabolical Move</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Lions Fans Casting Pro Bowl Votes for Caleb Williams to Hurt Bears in Diabolical Move</description>
+      <link>https://www.si.com/nfl/bears/onsi/lions-fans-casting-pro-bowl-votes-for-caleb-williams-to-hurt-bears-in-diabolical-move</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-f003a2a8d7f73c1110c2</guid>
+      <pubDate>Wed, 16 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
