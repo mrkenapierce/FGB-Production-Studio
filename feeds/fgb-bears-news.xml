@@ -5,9 +5,19 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 18 Dec 2026 05:11:29 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 11:15:16 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>NFL playoff race: Bears v Bills is a riveting potential Super Bowl preview</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: NFL playoff race: Bears v Bills is a riveting potential Super Bowl preview</description>
+      <link>https://sports.yahoo.com/nfl/articles/nfl-playoff-race-bears-v-100004276.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-db4526953237b3bad1e7</guid>
+      <pubDate>Fri, 18 Dec 2026 10:00:04 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
 
     <item>
       <title>NFL Week 15 picks against the spread: Experts disagree on Bears-Bills, predict Chiefs rebound</title>
@@ -60,16 +70,6 @@
     </item>
 
     <item>
-      <title>Bills prep for clash with Bears on Sunday</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bills prep for clash with Bears on Sunday</description>
-      <link>https://sports.yahoo.com/nfl/articles/bills-prep-clash-bears-sunday-014148208.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-c2ddeaabba678eb6927b</guid>
-      <pubDate>Thu, 17 Dec 2026 17:41:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
       <title>Who Are the Experts Picking in Bears vs. Bills Week 15 Showdown?</title>
       <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Who Are the Experts Picking in Bears vs. Bills Week 15 Showdown?</description>
       <link>https://www.si.com/nfl/bears/onsi/who-are-the-experts-picking-to-in-bears-vs-bills-week-15-showdown</link>
@@ -80,13 +80,13 @@
     </item>
 
     <item>
-      <title>Ben Johnson Admits to Frustration With One Aspect of Bears Offense</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Ben Johnson Admits to Frustration With One Aspect of Bears Offense</description>
-      <link>https://www.si.com/nfl/bears/onsi/ben-johnson-admits-to-frustration-with-one-aspect-of-bears-offense</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-3d4b165f3e51a9126632</guid>
-      <pubDate>Thu, 17 Dec 2026 12:30:00 GMT</pubDate>
+      <title>Bears RB D&apos;Andre Swift to return to lineup vs. Bills</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears RB D&apos;Andre Swift to return to lineup vs. Bills</description>
+      <link>https://www.espn.com/nfl/story/_/id/50811854/bears-rb-dandre-swift-return-lineup-vs-bills</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-cd5c87eb95c2859a79c3</guid>
+      <pubDate>Thu, 17 Dec 2026 12:33:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
   </channel>
 </rss>
