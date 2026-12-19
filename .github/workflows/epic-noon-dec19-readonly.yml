@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Inspect December 19 capture and recorder timers without host changes
+      - name: Inspect live archive mounts and cutoff timing without host changes
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -59,5 +59,37 @@ jobs:
           for pat in ('awaiting complete protected archive','incomplete protected archive','assembled verified archive','failed','no space','permission denied','no such file','start request repeated','traceback'):
               ms=[l.split(' ',1)[0] for l in j.splitlines() if pat in l.lower()]
               if ms: print(json.dumps({'category':pat,'count':len(ms),'last':ms[-1]}),flush=True)
+          # Only narrow metadata from streaming containers and their declared capture mounts.
+          ps=run(['docker','ps','-a','--format','{{.Names}}|{{.Image}}|{{.Status}}']).stdout
+          allowed=re.compile(r'^(?:epic-)?(?:cnt|epic|fgb)[-a-z0-9]*(?:archive|capture|relay|encoder)[-a-z0-9]*
+          REMOTE
+)
+          for line in ps.splitlines():
+              fields=line.split('|')
+              if len(fields)!=3 or not allowed.fullmatch(fields[0]): continue
+              name,image,status=fields
+              print(json.dumps({'container':name,'image':image,'status':status}),flush=True)
+              mounts=run(['docker','inspect','--format','{{json .Mounts}}',name]).stdout
+              try: mounts=json.loads(mounts)
+              except ValueError: mounts=[]
+              for m in mounts:
+                  src=Path(m.get('Source','')); dest=m.get('Destination','')
+                  if not re.search('archive|rolling|recording',dest,re.I) or not src.is_absolute(): continue
+                  print(json.dumps({'container':name,'mount_source':str(src),'mount_destination':dest}),flush=True)
+                  for d in (src,src/'rolling',src/'recordings'):
+                      if not d.is_dir() or d.is_symlink(): continue
+                      files=[]
+                      for f in d.iterdir():
+                          try:
+                              if not f.is_symlink() and f.suffix in ('.ts','.mp4','.mkv') and f.is_file():
+                                  st=f.stat();files.append((st.st_mtime,f.name,st.st_size))
+                          except OSError: pass
+                      files.sort(reverse=True)
+                      print(json.dumps({'archive_path':str(d),'count':len(files),'latest':[{'modified_utc':dt.datetime.fromtimestamp(t,dt.timezone.utc).isoformat(),'name':n,'bytes':b} for t,n,b in files[:3]]}),flush=True)
+              logs=run(['docker','logs','--since',date+'T20:34:00Z','--until',date+'T20:52:00Z','--timestamps','--tail','200',name])
+              combined=logs.stdout+'\n'+logs.stderr
+              for pat in ('no space','permission denied','no such file','broken pipe','restart','reload','navigation','encoder exited','stale','error'):
+                  matches=[l.split(' ',1)[0] for l in combined.splitlines() if pat in l.lower()]
+                  if matches: print(json.dumps({'container':name,'category':pat,'count':len(matches),'last':matches[-1] if re.match(r'^20\d\d-',matches[-1]) else 'no timestamp'}),flush=True)
           print('read_only_no_host_changes',flush=True)
           REMOTE
