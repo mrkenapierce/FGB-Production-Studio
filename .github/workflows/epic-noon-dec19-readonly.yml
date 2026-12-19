@@ -174,5 +174,20 @@ jobs:
                   if vals and vals not in dicts: dicts.append(vals)
               print(json.dumps({'container_status_metadata':name,'records':dicts[:18]}),flush=True)
           for n in ('epic-cnt-archive-worker','epic-cnt-capture'): get_reason(n)
+          for url in ('/srv/cnt-archive/state/cleanup-status.json','/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog/status.json','/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog/state.json'):
+              p=Path(url)
+              if not p.is_file() or p.is_symlink() or p.stat().st_size>200000: continue
+              try: data=json.loads(p.read_text())
+              except ValueError: continue
+              if not isinstance(data,dict): continue
+              def fields(d,depth=0):
+                  o={}
+                  for k,v in d.items():
+                      if not re.fullmatch(r'[A-Za-z_]{2,45}',k) or re.search(r'token|secret|key|url|session|auth',k,re.I): continue
+                      if re.search(r'age|time|count|fail|restart|fresh|disk|status|error|reason|speed|pid|running|exit|frame|buffer|phase',k,re.I):
+                          if isinstance(v,(bool,int,float)) or isinstance(v,str) and re.fullmatch(r'[a-z_]{2,36}|\d{4}-\d\d-\d\d[T +:0-9.Z-]+',v): o[k]=v
+                          elif depth==0 and isinstance(v,dict): o[k]=fields(v,1)
+                  return o
+              print(json.dumps({'diagnostic_file':p.parent.name+'/'+p.name,'metadata':fields(data)}),flush=True)
           print('read_only_no_host_changes',flush=True)
           REMOTE
