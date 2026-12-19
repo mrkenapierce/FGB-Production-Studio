@@ -110,5 +110,24 @@ jobs:
                   phrases=' '.join(t for t in tokens if t in approved)
                   if phrases: sigs[phrases]+=1
           print('archive_log_signatures='+json.dumps(sigs.most_common(16)),flush=True)
+          cap=run(['docker','inspect','--format','{{.Id}}','epic-cnt-capture']).stdout.strip()
+          net=run(['docker','inspect','--format','{{.HostConfig.NetworkMode}}','epic-cnt-archive-worker']).stdout.strip()
+          print(json.dumps({'archive_uses_current_capture_namespace':bool(cap and net=='container:'+cap),'guard_timer':run(['systemctl','is-active','cnt-archive-network-guard.timer']).stdout.strip()}),flush=True)
+          marks=('cnt-audio','cnt audio','cnt-last-deploy-reload','sigtrap','crash','navigation','pagehide','reload','watchdog','fetch failed','media error','playback','net::err','audio','interrupted','asset')
+          for label in ('chrome.log','air-observer.json'):
+              f=Path('/srv/cnt-archive/state')/label
+              if f.is_file() and not f.is_symlink():
+                  st=f.stat()
+                  print(json.dumps({'state':label,'age_secs':round(time.time()-st.st_mtime),'size':st.st_size}),flush=True)
+                  if label=='chrome.log':
+                      with f.open('rb') as h:
+                          h.seek(max(0,st.st_size-2000000))
+                          lines=h.read(2000000).decode(errors='replace').splitlines()
+                      recent=[l for l in lines if any('20:'+m in l for m in ('34','35','36','50','51','52'))]
+                      for mark in marks:
+                          found=[l for l in recent if mark in l.lower()]
+                          if found: print(json.dumps({'chrome_marker':mark,'count':len(found)}),flush=True)
+                      matches=re.findall(r'/assets/index-([A-Za-z0-9_-]+)\.js',' '.join(recent))
+                      print(json.dumps({'chrome_cutoff_timestamp_lines':len(recent),'observed_entry_script_hashes':sorted(set(matches))[:10]}),flush=True)
           print('read_only_no_host_changes',flush=True)
           REMOTE
