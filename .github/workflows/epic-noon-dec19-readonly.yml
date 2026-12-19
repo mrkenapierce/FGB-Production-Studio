@@ -1,0 +1,63 @@
+name: EPIC December 19 capture audit (read only)
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-noon-dec19-readonly.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Inspect December 19 capture and recorder timers without host changes
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
+          import datetime as dt, hashlib, json, re, subprocess, time
+          from pathlib import Path
+          date = '2026-12-19'
+          def run(args):
+              return subprocess.run(args, timeout=15, text=True, capture_output=True)
+          print('checked_utc='+dt.datetime.now(dt.timezone.utc).isoformat(), flush=True)
+          for unit in ('epic-noon-preserve','epic-power-hour'):
+              active=run(['systemctl','is-active',unit+'.timer']).stdout.strip()
+              enabled=run(['systemctl','is-enabled',unit+'.timer']).stdout.strip()
+              s=run(['systemctl','show',unit+'.service','-p','Result','-p','ExecMainStatus','-p','ExecMainStartTimestamp','-p','ExecMainExitTimestamp']).stdout.splitlines()
+              print(json.dumps({'unit':unit,'timer':active,'enabled':enabled,'service':s}),flush=True)
+          root=Path('/opt/epic-power-hour')
+          for name in ('preserve.py','noon_assemble.py','daily.py','epic-power-hour-recorder.py'):
+              f=root/name
+              print(json.dumps({'script':name,'sha256':hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() and not f.is_symlink() else None}),flush=True)
+          now=time.time()
+          start=dt.datetime.fromisoformat(date+'T18:00:00+00:00').timestamp()
+          for root in (Path('/srv/cnt-archive/rolling'), Path('/srv/epic-power-hour/archive-hold')/date):
+              entries=[]
+              for p in root.glob('live-*.ts'):
+                  try:
+                      t=dt.datetime.strptime(p.stem,'live-%Y%m%d-%H%M%S-%z').timestamp()
+                      if p.is_symlink() or not p.is_file(): continue
+                      st=p.stat()
+                      entries.append((t,p.name,st.st_size,round(now-st.st_mtime),st.st_nlink))
+                  except (ValueError,OSError): continue
+              entries.sort()
+              print(json.dumps({'kind':root.name,'total':len(entries),'oldest':entries[0][1] if entries else None,'latest':entries[-1][1] if entries else None,'noon_candidates':[dict(offset=round(e[0]-start),bytes=e[2],last_write_age_sec=e[3],links=e[4]) for e in entries if -900 <= e[0]-start <3600]}),flush=True)
+          j=run(['journalctl','--utc','--since='+date+' 17:50:00','--until='+date+' 20:00:00','-u','epic-noon-preserve.service','-u','epic-power-hour.service','--no-pager','-o','short-iso','-n','650']).stdout
+          for pat in ('awaiting complete protected archive','incomplete protected archive','assembled verified archive','failed','no space','permission denied','no such file','start request repeated','traceback'):
+              ms=[l.split(' ',1)[0] for l in j.splitlines() if pat in l.lower()]
+              if ms: print(json.dumps({'category':pat,'count':len(ms),'last':ms[-1]}),flush=True)
+          print('read_only_no_host_changes',flush=True)
+          REMOTE
