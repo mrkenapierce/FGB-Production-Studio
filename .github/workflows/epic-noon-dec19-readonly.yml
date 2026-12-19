@@ -61,12 +61,10 @@ jobs:
               if ms: print(json.dumps({'category':pat,'count':len(ms),'last':ms[-1]}),flush=True)
           # Only narrow metadata from streaming containers and their declared capture mounts.
           ps=run(['docker','ps','-a','--format','{{.Names}}|{{.Image}}|{{.Status}}']).stdout
-          allowed=re.compile(r'^(?:epic-)?(?:cnt|epic|fgb)[-a-z0-9]*(?:archive|capture|relay|encoder)[-a-z0-9]*
-          REMOTE
-)
+          allowed=re.compile(r'^(?:epic-)?(?:cnt|epic|fgb)[-a-z0-9]*$')
           for line in ps.splitlines():
               fields=line.split('|')
-              if len(fields)!=3 or not allowed.fullmatch(fields[0]): continue
+              if len(fields)!=3 or not allowed.fullmatch(fields[0]) or not re.search(r'(cnt|archive|capture|relay|encoder)',fields[0]+' '+fields[1],re.I): continue
               name,image,status=fields
               print(json.dumps({'container':name,'image':image,'status':status}),flush=True)
               mounts=run(['docker','inspect','--format','{{json .Mounts}}',name]).stdout
