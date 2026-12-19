@@ -27,41 +27,33 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
             'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import datetime, hashlib, json, re, subprocess, os, shutil
+          import json, re, subprocess, shutil, os, datetime
           from pathlib import Path
-          def run(*args):
-              return subprocess.run(args, timeout=12, capture_output=True, text=True)
-          archive='epic-cnt-archive-worker'
-          output=run('docker','top',archive,'-eo','pid,ppid,comm').stdout
-          sample=[]
-          for row in output.splitlines()[1:]:
-              p, _, comm=row.split(None, 2)
-              try:
-                  argv=Path(f'/proc/{p}/cmdline').read_bytes().split(b'\0')
-                  env=dict(x.split(b'=',1) for x in Path(f'/proc/{p}/environ').read_bytes().split(b'\0') if b'=' in x)
-              except OSError:
-                  continue
-              scripts=[a.decode() for a in argv if re.fullmatch(rb'(?:/opt/cnt/)?(?:cnt-[a-z-]+|episode-cutter)\.(?:sh|py)',a)]
-              v={k.decode():float(env[k]) for k in [b'CNT_MIN_FREE_GB',b'CNT_SEGMENT_SECONDS'] if re.fullmatch(rb'[0-9]+(?:\.[0-9]+)?',env.get(k,b''))}
-              if scripts or 'ffmpeg' in comm:
-                  sample.append({'process':comm,'scripts':scripts,'safe_settings':v})
-          p=Path('/srv/cnt-archive')
-          space=shutil.disk_usage(p)
-          src=run('docker','exec',archive,'cat','/opt/cnt/cnt-rolling-recorder.sh')
-          s=src.stdout
-          print(json.dumps({'processes':sample,'free_gib':round(space.free/(1024**3),3),'user_available_gib':round(os.statvfs(p).f_bavail*os.statvfs(p).f_frsize/(1024**3),3),'low_disk_marker':(p/'state/low_disk').exists(),'active_rolling_source_exit':src.returncode,'source_sha256':hashlib.sha256(s.encode()).hexdigest(),'source_default_min':re.findall(r'CNT_MIN_FREE_GB:-([\d.]+)',s),'source_resume_margin':re.findall(r'BEGIN\{print g\+([\d.]+)\}',s),'source_tests_disk_before_start':'elif [ -z "$FF" ]' in s}))
-          q=run('docker','logs','--since','2026-12-17T20:05:00Z','--tail','3500',archive)
-          t=q.stdout+'\n'+q.stderr
-          for label, pat in {'low_disk':r'low.disk|space.*(?:below|threshold)|no space left', 'recorder_started':r'\[cnt-rolling\].*recording pid', 'recorder_ffmpeg_exit':r'\[cnt-rolling\].*ffmpeg exited', 'duplicate_bind':r'address already in use', 'signature':r'\[cnt-rolling\]'}.items():
-              match=[ln for ln in t.splitlines() if re.search(pat,ln,re.I)]
-              print(json.dumps({'category':label,'count':len(match),'latest_safe_timestamp':next(iter(re.findall(r'20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d',match[-1])),None) if match else None}))
-          probe='epic-cnt-capture'
-          for line in run('docker','top',probe,'-eo','pid,ppid,comm').stdout.splitlines()[1:]:
-              p,_,proc=line.split(None,2)
-              if proc!='ffmpeg': continue
-              try:
-                  args=Path(f'/proc/{p}/cmdline').read_bytes()
-              except OSError: continue
-              print(json.dumps({'active_encoder_loopback_tap_port_24010':b'udp://127.0.0.1:24010' in args}))
+          def call(args, **kwargs): return subprocess.run(args, text=True, capture_output=True, timeout=15, **kwargs)
+          def safeprint(x): print(json.dumps(x),flush=True)
+          root=Path('/srv/cnt-archive')
+          for path in [root, Path('/srv/epic-power-hour'),Path('/tmp'),Path('/home')]:
+              s=os.statvfs(path)
+              safeprint({'volume_path':str(path),'dev':path.stat().st_dev,'available_gib':round(s.f_bavail*s.f_frsize/(1024**3),3)})
+          worker='epic-cnt-archive-worker'
+          r=call(['docker','inspect','--format','{{json .Config.Env}}',worker])
+          if r.returncode==0:
+              env=dict(s.split('=',1) for s in json.loads(r.stdout) if '=' in s)
+              safeprint({'archive_min_gib':env.get('CNT_MIN_FREE_GB') if re.fullmatch(r'\d+(\.\d+)?',env.get('CNT_MIN_FREE_GB','')) else 'default','archive_tap_is_expected_local_port':env.get('CNT_ARCHIVE_TAP_INPUT','udp://127.0.0.1:24010').startswith('udp://127.0.0.1:24010')})
+          p=root/'state/low_disk'
+          safeprint({'last_low_disk_guard_utc':datetime.datetime.fromtimestamp(p.stat().st_mtime,datetime.timezone.utc).isoformat() if p.is_file() else None})
+          p=root/'state/cleanup-status.json'
+          if p.is_file():
+              data=json.loads(p.read_text())
+              v=data.get('error') or ''
+              safeprint({'cleanup_safe_counts':{k:data.get(k) for k in ('deleted_count','protected_count','pending_windows')},'cleanup_error':bool(v),'known_error_kind':next((k for k in ['incomplete dependency','stale/missing hold','stale dependency','permission','403','404','quota','timeout','no space'] if k in str(v).lower()),None)})
+          p=root/'rolling'
+          a=[f.stat() for f in p.glob('live-*.ts') if not f.is_symlink() and f.is_file()]
+          safeprint({'rolling_physical_gib':round(sum(f.st_blocks*512 for f in a)/(1024**3),2),'rolling_hardlinked_files':sum(1 for f in a if f.st_nlink>1),'rolling_files':len(a)})
+          cdp=call(['docker','exec','-i','epic-cnt-capture','python3','-B','-'],input="#!/usr/bin/env python3\n\"\"\"Health-check the CNT broadcast renderer, not merely the Chromium PID/port.\n\nRuns INSIDE the CNT YouTube capture container; read-only Chromium DevTools\nProtocol.  A tab title/PID check alone misses SIGTRAP/\"Aw, Snap!\" renderer\ncrashes while FFmpeg continues streaming X11 frames.\n\"\"\"\nimport base64\nimport json\nimport os\nimport socket\nimport struct\nimport sys\nimport urllib.request\nimport urllib.parse\n\nCDP_URL = \"http://127.0.0.1:9223/json/list\"\nCNT_URL_MARKER = \"/channels/cruisenewstrivia/broadcast\"\nJS_PROBE = 'Boolean(document.getElementById(\"root\") && document.getElementById(\"root\").children.length) && !/Aw, Snap!|SIGTRAP|Error 1102/i.test((document.body && document.body.innerText || \"\").slice(0,500))'\n\ndef receive_exact(sock, size):\n    data = b\"\"\n    while len(data) < size:\n        piece = sock.recv(size - len(data))\n        if not piece:\n            raise OSError(\"WebSocket closed unexpectedly\")\n        data += piece\n    return data\n\ndef read_ws(sock):\n    b0, b1 = receive_exact(sock, 2)\n    opcode = b0 & 0x0F\n    length = b1 & 127\n    if length == 126:\n        length = struct.unpack(\"!H\", receive_exact(sock, 2))[0]\n    elif length == 127:\n        length = struct.unpack(\"!Q\", receive_exact(sock, 8))[0]\n    mask = receive_exact(sock, 4) if b1 & 128 else b\"\"\n    payload = receive_exact(sock, length)\n    if mask:\n        payload = bytes(v ^ mask[i % 4] for i, v in enumerate(payload))\n    if opcode == 8:\n        raise OSError(\"DevTools target disconnected or crashed\")\n    return opcode, payload\n\ndef send_ws(sock, message):\n    payload = json.dumps(message, separators=(\",\", \":\")).encode()\n    mask = os.urandom(4)\n    if len(payload) < 126:\n        header = bytes((0x81, 0x80 | len(payload)))\n    elif len(payload) < 65536:\n        header = bytes((0x81, 0xFE)) + struct.pack(\"!H\", len(payload))\n    else:\n        raise ValueError(\"Unexpectedly large DevTools payload\")\n    body = bytes(ch ^ mask[i % 4] for i, ch in enumerate(payload))\n    sock.sendall(header + mask + body)\n\ndef evaluate_in_target(websocket_url):\n    parsed = urllib.parse.urlsplit(websocket_url)\n    host = parsed.hostname or \"127.0.0.1\"\n    port = parsed.port or 9223\n    path = urllib.parse.urlunsplit((\"\", \"\", parsed.path, parsed.query, \"\"))\n    with socket.create_connection((host, port), timeout=4) as sock:\n        sock.settimeout(4)\n        key = base64.b64encode(os.urandom(16)).decode()\n        sock.sendall((\n            f\"GET {path} HTTP/1.1\\r\\nHost: {host}:{port}\\r\\n\"\n            \"Upgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n            f\"Sec-WebSocket-Key: {key}\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\"\n        ).encode())\n        head = b\"\"\n        while b\"\\r\\n\\r\\n\" not in head:\n            head += receive_exact(sock, 1)\n            if len(head) > 8192:\n                raise OSError(\"Invalid DevTools handshake\")\n        if b\" 101 \" not in head.split(b\"\\r\\n\", 1)[0]:\n            raise OSError(\"DevTools WebSocket upgrade rejected\")\n        send_ws(sock, {\n            \"id\": 1701,\n            \"method\": \"Runtime.evaluate\",\n            \"params\": {\"expression\": JS_PROBE, \"returnByValue\": True}\n        })\n        for _ in range(50):\n            opcode, data = read_ws(sock)\n            if opcode != 1:\n                continue\n            message = json.loads(data.decode(\"utf-8\"))\n            if message.get(\"method\") in (\"Inspector.targetCrashed\", \"Target.targetCrashed\"):\n                raise OSError(\"Renderer crash event\")\n            if message.get(\"id\") != 1701:\n                continue\n            if message.get(\"error\") or message.get(\"result\", {}).get(\"exceptionDetails\"):\n                raise OSError(\"Renderer failed JavaScript evaluation\")\n            return message.get(\"result\", {}).get(\"result\", {}).get(\"value\")\n        raise TimeoutError(\"Renderer did not answer probe\")\n\n\nJS_PROBE = \"\"\"({\n  startedUTC: new Date(performance.timeOrigin).toISOString(),\n  navigationType: performance.getEntriesByType('navigation')[0]?.type,\n  bundlePaths: Array.from(document.querySelectorAll('script[type=\"module\"][src]'), el => new URL(el.src).pathname)\n                    .filter(p=>/^\\/assets\\/[a-zA-Z0-9_.-]+\\.js$/.test(p)).slice(0,8),\n  audio: Array.from(document.querySelectorAll('audio')).slice(0,8).map(el=>({\n     current: Math.round(el.currentTime), duration: Number.isFinite(el.duration)?Math.round(el.duration):null,\n     paused: el.paused, ended: el.ended, readyState: el.readyState, errorCode: el.error?.code??null\n  }))\n})\"\"\"\ntry:\n    with urllib.request.urlopen(CDP_URL,timeout=3) as response:\n        pages=[p for p in json.load(response) if p.get('type')=='page' and CNT_URL_MARKER in p.get('url','')]\n    print(json.dumps({'page_count':len(pages),'capture_page':evaluate_in_target(pages[0]['webSocketDebuggerUrl']) if len(pages)==1 else None}))\nexcept Exception as exc:\n    print(json.dumps({'capture_probe_error_type':type(exc).__name__}))\n")
+          if cdp.returncode==0 and cdp.stdout.strip().startswith('{'):
+              safeprint(json.loads(cdp.stdout))
+          else:
+              safeprint({'capture_probe_launch_status':cdp.returncode})
           print('read_only_no_host_changes')
           REMOTE
