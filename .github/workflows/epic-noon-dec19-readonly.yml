@@ -27,34 +27,37 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
             'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
+          import datetime, json, re, subprocess
+          from collections import Counter
           from pathlib import Path
-          import subprocess, re, json, os, datetime
-          def r(*cmd):
-              return subprocess.run(cmd,text=True,capture_output=True,timeout=14)
           def out(x): print(json.dumps(x),flush=True)
-          p=r('lsblk','-b','-o','TYPE,SIZE,FSTYPE,MOUNTPOINTS','--json')
-          if p.returncode==0:
-              out({'block_capacity':json.loads(p.stdout)})
-          for f in ['/var/cache/apt/archives','/var/log/journal']:
-              p=Path(f)
-              d=r('du','-s','-B1',str(p))
-              out({'non_media_path':f,'bytes':int(d.stdout.split()[0]) if d.returncode==0 and d.stdout.split() else None})
-          lines=r('docker','logs','--since','2026-12-19T22:20:00Z','--until','2026-12-19T22:26:00Z','--timestamps','epic-cnt-capture')
-          live=lines.stdout+'\n'+lines.stderr
-          p=Path('/srv/cnt-archive/state/chrome.log')
-          windows=[]
+          play='826f887c-b953-4e67-a3cc-7747e7397336'
+          ids=Counter()
+          timeline=[]
+          categories={r'ERR_NETWORK_CHANGED':'network_changed',r'ERR_CONNECTION_(?:RESET|CLOSED|REFUSED|TIMED_OUT)':'connection',r'ERR_(?:BLOCKED_BY_CLIENT|ABORTED)':'blocked_or_aborted',r'ERR_NAME_NOT_RESOLVED':'dns',r'ERR_(?:HTTP2_PROTOCOL_ERROR|QUIC_PROTOCOL_ERROR)':'transport',r'\bEPIC_CHROME_RESTART\b':'chrome_restart'}
+          f=Path('/srv/cnt-archive/state/chrome.log')
+          for l in f.read_text(errors='replace').splitlines():
+              t=re.search(r'(?:1219/(?:162[0-5]|222[0-5])\d\d|2026-12-19T(?:16|22):2[0-5]:\d\d)',l)
+              if t:
+                  for pat,k in categories.items():
+                      if re.search(pat,l,re.I): ids[k]+=1
+              if 'EPIC_AIR_BOUNDARY' in l and play in l:
+                  e=re.search(r'"event"\s*:\s*"(start|tick|end|interrupted)"',l)
+                  tm=re.search(r'1219/\d{6}|2026-12-19T\d\d:\d\d:\d\d',l)
+                  mt=re.search(r'"(?:mediaTime|currentTime|elapsedSec)"\s*:\s*([\d.]+)',l)
+                  if e: timeline.append({'event':e[1],'timestamp':tm[0] if tm else None,'media_seconds':float(mt[1]) if mt else None})
+          out({'capture_window_categories':ids,'play_markers_count':len(timeline),'play_last_markers':timeline[-9:]})
+          p=Path('/srv/cnt-archive/state/epic-air-observer.json')
           if p.is_file() and not p.is_symlink():
-              for l in p.read_text(errors='replace').splitlines():
-                  if re.search(r'(?:1219/(?:162[0-5]|222[0-5])\d\d|2026-12-19T(?:16|22):2[0-5]:)',l): windows.append(l)
-          sig={
-           'authored_reload':r'deploy.{0,20}reload|reload.{0,20}deploy|safe.boundary',
-           'navigate':r'\bnavigat(?:e|ing|ion)\b|\breload(?:ed|ing)?\b',
-           'player_source':r'\bcnt.audio\b|audio.?source|source.?switch',
-           'renderer':r'aw, snap|sigtrap|renderer.{0,20}(?:fail|crash|exit)',
-           'network':r'err_(?:network|connection|timed_out)|\b(?:502|503)\b',
-           'error':r'\bERROR\b|\bFATAL\b'
-          }
-          for label,t in [('chrome',windows),('capture',live.splitlines())]:
-              out({'window':label,'lines':len(t),'signatures':{k:sum(1 for l in t if re.search(s,l,re.I)) for k,s in sig.items()}})
+              d=json.loads(p.read_text())
+              known=['cursor','offset','plays','open','pending','event','events','last_event','lastEvent','log','lastRead','lastTick','last_tick','updated_at']
+              out({'observer_schema_allowlisted_keys':[k for k in known if k in d],'observer_play_present':play in json.dumps(d)})
+          for f in ['/srv','/var/lib','/opt']:
+              try:
+                  r=subprocess.run(['du','-x','-B1','-d1',f],text=True,capture_output=True,timeout=15)
+                  rows=sorted([(int(i.split('\t')[0]),i.split('\t')[-1].split('/')[-1]) for i in r.stdout.splitlines() if '\t' in i], reverse=True)[:8]
+                  safe={'srv','var','lib','opt','cnt-archive','fgb-archive','epic-power-hour','docker','containerd','snapd','systemd','cache','private','cnt-transport','fgb-transport'}
+                  out({'aggregate_parent':f,'subdir_sizes':[(b,n if n in safe else 'other') for b,n in rows]})
+              except subprocess.TimeoutExpired: out({'aggregate_parent':f,'scan_timed_out':True})
           print('read_only_no_host_changes')
           REMOTE
