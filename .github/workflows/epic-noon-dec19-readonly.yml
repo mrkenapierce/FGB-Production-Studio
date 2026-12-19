@@ -27,167 +27,41 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
             'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import datetime as dt, hashlib, json, re, subprocess, time
+          import datetime, hashlib, json, re, subprocess, os, shutil
           from pathlib import Path
-          date = '2026-12-19'
-          def run(args):
-              return subprocess.run(args, timeout=15, text=True, capture_output=True)
-          print('checked_utc='+dt.datetime.now(dt.timezone.utc).isoformat(), flush=True)
-          for unit in ('epic-noon-preserve','epic-power-hour'):
-              active=run(['systemctl','is-active',unit+'.timer']).stdout.strip()
-              enabled=run(['systemctl','is-enabled',unit+'.timer']).stdout.strip()
-              s=run(['systemctl','show',unit+'.service','-p','Result','-p','ExecMainStatus','-p','ExecMainStartTimestamp','-p','ExecMainExitTimestamp']).stdout.splitlines()
-              print(json.dumps({'unit':unit,'timer':active,'enabled':enabled,'service':s}),flush=True)
-          root=Path('/opt/epic-power-hour')
-          for name in ('preserve.py','noon_assemble.py','daily.py','epic-power-hour-recorder.py'):
-              f=root/name
-              print(json.dumps({'script':name,'sha256':hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() and not f.is_symlink() else None}),flush=True)
-          now=time.time()
-          start=dt.datetime.fromisoformat(date+'T18:00:00+00:00').timestamp()
-          for root in (Path('/srv/cnt-archive/rolling'), Path('/srv/epic-power-hour/archive-hold')/date):
-              entries=[]
-              for p in root.glob('live-*.ts'):
-                  try:
-                      t=dt.datetime.strptime(p.stem,'live-%Y%m%d-%H%M%S-%z').timestamp()
-                      if p.is_symlink() or not p.is_file(): continue
-                      st=p.stat()
-                      entries.append((t,p.name,st.st_size,round(now-st.st_mtime),st.st_nlink))
-                  except (ValueError,OSError): continue
-              entries.sort()
-              print(json.dumps({'kind':root.name,'total':len(entries),'oldest':entries[0][1] if entries else None,'latest':entries[-1][1] if entries else None,'noon_candidates':[dict(offset=round(e[0]-start),bytes=e[2],last_write_age_sec=e[3],links=e[4]) for e in entries if -900 <= e[0]-start <3600]}),flush=True)
-          j=run(['journalctl','--utc','--since='+date+' 17:50:00','--until='+date+' 20:00:00','-u','epic-noon-preserve.service','-u','epic-power-hour.service','--no-pager','-o','short-iso','-n','650']).stdout
-          for pat in ('awaiting complete protected archive','incomplete protected archive','assembled verified archive','failed','no space','permission denied','no such file','start request repeated','traceback'):
-              ms=[l.split(' ',1)[0] for l in j.splitlines() if pat in l.lower()]
-              if ms: print(json.dumps({'category':pat,'count':len(ms),'last':ms[-1]}),flush=True)
-          # Only narrow metadata from streaming containers and their declared capture mounts.
-          ps=run(['docker','ps','-a','--format','{{.Names}}|{{.Image}}|{{.Status}}']).stdout
-          allowed=re.compile(r'^(?:epic-)?(?:cnt|epic|fgb)[-a-z0-9]*$')
-          for line in ps.splitlines():
-              fields=line.split('|')
-              if len(fields)!=3 or not allowed.fullmatch(fields[0]) or not re.search(r'(cnt|archive|capture|relay|encoder)',fields[0]+' '+fields[1],re.I): continue
-              name,image,status=fields
-              print(json.dumps({'container':name,'image':image,'status':status}),flush=True)
-              mounts=run(['docker','inspect','--format','{{json .Mounts}}',name]).stdout
-              try: mounts=json.loads(mounts)
-              except ValueError: mounts=[]
-              for m in mounts:
-                  src=Path(m.get('Source','')); dest=m.get('Destination','')
-                  if not re.search('archive|rolling|recording',dest,re.I) or dest.startswith('/run/secrets/') or not src.is_absolute(): continue
-                  print(json.dumps({'container':name,'mount_source':str(src),'mount_destination':dest}),flush=True)
-                  for d in (src,src/'rolling',src/'recordings'):
-                      if not d.is_dir() or d.is_symlink(): continue
-                      files=[]
-                      for f in d.iterdir():
-                          try:
-                              if not f.is_symlink() and f.suffix in ('.ts','.mp4','.mkv') and f.is_file():
-                                  st=f.stat();files.append((st.st_mtime,f.name,st.st_size))
-                          except OSError: pass
-                      files.sort(reverse=True)
-                      print(json.dumps({'archive_path':str(d),'count':len(files),'latest':[{'modified_utc':dt.datetime.fromtimestamp(t,dt.timezone.utc).isoformat(),'name':n,'bytes':b} for t,n,b in files[:3]]}),flush=True)
-              logs=run(['docker','logs','--since',date+'T20:34:00Z','--until',date+'T20:52:00Z','--timestamps','--tail','200',name])
-              combined=logs.stdout+'\n'+logs.stderr
-              for pat in ('no space','permission denied','no such file','broken pipe','restart','reload','navigation','encoder exited','stale','error'):
-                  matches=[l.split(' ',1)[0] for l in combined.splitlines() if pat in l.lower()]
-                  if matches: print(json.dumps({'container':name,'category':pat,'count':len(matches),'last':matches[-1] if re.match(r'^20\d\d-',matches[-1]) else 'no timestamp'}),flush=True)
-          patterns=('no space left on device','permission denied','connection refused','connection reset','connection timed out','input/output error','invalid data found','end of file','http error','404 not found','503 service unavailable','server returned 4','server returned 5','unable to open','failed to open','error opening input','error writing','disk free','below threshold','stale','stream ends','not found','restarting','no such file','no packets','waiting for','write error','archive disabled','disk guard')
-          for name in ('epic-cnt-archive-worker','epic-cnt-capture','epic-air-observer'):
-              for lo,hi in (('2026-12-17T20:10:00Z','2026-12-17T20:40:00Z'),(date+'T20:34:00Z',date+'T20:52:00Z'),(date+'T21:05:00Z',date+'T21:20:00Z')):
-                  got=run(['docker','logs','--since',lo,'--until',hi,'--timestamps','--tail','500',name])
-                  entries=(got.stdout+chr(10)+got.stderr).splitlines()
-                  counts={pat:sum(pat in l.lower() for l in entries) for pat in patterns}
-                  # Print only static pattern labels, never raw process commands or log content.
-                  print(json.dumps({'detail_container':name,'from':lo,'to':hi,'lines':len(entries),'patterns':{k:v for k,v in counts.items() if v}}),flush=True)
-          name='epic-cnt-archive-worker'
-          print('archive_process_names='+run(['docker','top',name,'-eo','pid,ppid,comm']).stdout,flush=True)
-          print('archive_volume_usage='+run(['df','-BM','/srv/cnt-archive/rolling']).stdout.splitlines()[-1],flush=True)
-          result=run(['docker','logs','--since',date+'T20:34:00Z','--until',date+'T20:52:00Z','--timestamps','--tail','350',name])
-          approved=set('ffmpeg archive recorder worker error errors paused pause disabled enabled restarting restart started starting stopped stopping waiting stalling resumed resumes resume buffer budget disk low warning critical free available space bytes mb mib gb pressure guard threshold at below above floor minimum insufficient unmet hold health output opening open input connecting connection refused unable invalid rejected permissions permission denied timed timeout data packets drop failed failure retry backoff codec frame stream fragmented segment recording stats timelimit returned write read closed eof signal recovery cleaned storage high time current state poll no cannot listener address in use process died progress suppressed transport handshake srt rtmp server keyframe missing audio video copy finishing normal'.split())
-          from collections import Counter
-          sigs=Counter()
-          for line in (result.stdout+chr(10)+result.stderr).splitlines():
-              if ' ' in line and re.match(r'^20[0-9]{2}-',line):
-                  tokens=re.findall('[a-z]+',line.split(' ',1)[1].lower())
-                  phrases=' '.join(t for t in tokens if t in approved)
-                  if phrases: sigs[phrases]+=1
-          print('archive_log_signatures='+json.dumps(sigs.most_common(16)),flush=True)
-          cap=run(['docker','inspect','--format','{{.Id}}','epic-cnt-capture']).stdout.strip()
-          net=run(['docker','inspect','--format','{{.HostConfig.NetworkMode}}','epic-cnt-archive-worker']).stdout.strip()
-          print(json.dumps({'archive_uses_current_capture_namespace':bool(cap and net=='container:'+cap),'guard_timer':run(['systemctl','is-active','cnt-archive-network-guard.timer']).stdout.strip()}),flush=True)
-          marks=('cnt-audio','cnt audio','cnt-last-deploy-reload','sigtrap','crash','navigation','pagehide','reload','watchdog','fetch failed','media error','playback','net::err','audio','interrupted','asset')
-          for label in ('chrome.log','air-observer.json'):
-              f=Path('/srv/cnt-archive/state')/label
-              if f.is_file() and not f.is_symlink():
-                  st=f.stat()
-                  print(json.dumps({'state':label,'age_secs':round(time.time()-st.st_mtime),'size':st.st_size}),flush=True)
-                  if label=='chrome.log':
-                      with f.open('rb') as h:
-                          h.seek(max(0,st.st_size-2000000))
-                          lines=h.read(2000000).decode(errors='replace').splitlines()
-                      recent=[l for l in lines if any('20:'+m in l for m in ('34','35','36','50','51','52'))]
-                      for mark in marks:
-                          found=[l for l in recent if mark in l.lower()]
-                          if found: print(json.dumps({'chrome_marker':mark,'count':len(found)}),flush=True)
-                      matches=re.findall(r'/assets/index-([A-Za-z0-9_-]+)\.js',' '.join(recent))
-                      print(json.dumps({'chrome_cutoff_timestamp_lines':len(recent),'observed_entry_script_hashes':sorted(set(matches))[:10]}),flush=True)
-          got=run(['docker','logs','--since',date+'T20:34:00Z','--until',date+'T20:52:00Z','--timestamps','--tail','350','epic-cnt-archive-worker'])
-          signatures=Counter()
-          for line in (got.stdout+chr(10)+got.stderr).splitlines():
-              m=re.search(r'\barchive\b.{0,28}\berror\b.{0,180}',line,re.I)
-              if not m: continue
-              safe=m.group(0)
-              if re.search(r'credential|password|bearer|token|secret|authorization|cookie|key=|signature',safe,re.I): continue
-              safe=re.sub(r'\S+://\S+','[url]',safe)
-              safe=re.sub(r'[\w.+-]+@[\w.-]+','[address]',safe)
-              safe=re.sub(r'(?:[/\\]|\?)[^\s,)]+','[private]',safe)
-              safe=re.sub(r'[A-Za-z0-9_+%=-]{16,}','[private]',safe)
-              signatures[safe]+=1
-          print('sanitized_archive_errors='+json.dumps(signatures.most_common(5)),flush=True)
-          labels={'unauthorized':r'unauthori[sz]ed','forbidden':r'forbidden','unauthenticated':r'unauthenticated','invalid_signature':r'invalid.signature|signature.mismatch','expired':r'\bexpir(?:ed|ation)\b','missing_key':r'missing.{0,20}(?:key|secret)|(?:key|secret).{0,20}missing','authorization_error':r'authorization','rate_limited':r'rate.limit','http_401':r'\b401\b','http_403':r'\b403\b','http_404':r'\b404\b','http_503':r'\b503\b','no_episode':r'no.{0,15}episode','paused':r'\bpaused\b','out_of_window':r'(?:outside|out of).{0,25}window','auth_token':r'\btoken\b','signature':r'\bsignature\b','disabled':r'\bdisabled\b'}
-          error_lines=[l.split(' ',1)[-1].lower() for l in (got.stdout+chr(10)+got.stderr).splitlines() if 'archive' in l.lower() and 'error' in l.lower()]
-          print('archive_failure_categories='+json.dumps({k:sum(bool(re.search(v,l)) for l in error_lines) for k,v in labels.items()}),flush=True)
-          patterns2={'archive_paused':r'archive.paused|pause.record','no_viewers':r'no.{0,10}viewer','not_ready':r'not.{0,10}ready','space_threshold':r'free.{0,20}space|disk.{0,25}(?:threshold|low|pause|space)','refusal':r'refused|reject','os_error':r'oserror','runtime_error':r'runtimeerror','type_error':r'typeerror','io_error':r'ioerror','value_error':r'valueerror','file_missing':r'filenotfounderror|enoent','disk_error':r'enospc','worker_error':r'archive.error','guard_halt':r'guard|budget','media':r'ffmpeg|segment|probe|hls|m3u8|manifest|pts|dts','quota':r'quota|capacity|limit','network':r'connection|resolve|socket|dns|timeout','filesystem':r'unlink|rename|write|read|directory|file','subprocess':r'subprocess|calledprocesserror|timeout expired'}
-          print(json.dumps({'archive_events_sampled':len(error_lines),'labels':{k:sum(bool(re.search(v,l)) for l in error_lines) for k,v in patterns2.items()},'error_line_shapes':dict(Counter('json' if '{' in l else 'plain' for l in error_lines))}),flush=True)
-          for l in error_lines[:1]:
-              allowed=set('archive error exception oserror runtimeerror typeerror valueerror no paused permission retry status shutdown shutdown timeout exceeded media ffmpeg initial archive_error details capture rolling active worker handler failed unusual output startup request skipped reason cause missing ignored service write stream path watchers command index list out of range none object attribute not has invalid literal'.split())
-              # Emit only known diagnostic vocabulary, with no user-controlled tokens or paths.
-              print('archive_error_vocab='+json.dumps([x for x in re.findall(r'[a-z_]+',l) if x in allowed]),flush=True)
-          for d in (Path('/srv/cnt-archive/state'),Path('/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog')):
-              if d.is_dir() and not d.is_symlink():
-                  keys=[]
-                  for p in d.iterdir():
-                      if p.is_file() and not p.is_symlink() and re.fullmatch(r'[a-z][a-z0-9_.-]{0,43}\.(?:json|log|txt)',p.name,re.I):
-                          keys.append((p.name,round(time.time()-p.stat().st_mtime)))
-                  print(json.dumps({'folder_kind':d.name,'file_ages':sorted(keys)[:32]}),flush=True)
-          r=run(['docker','exec','epic-cnt-archive-worker','find','/opt','-maxdepth','2','-type','f','-name','*archive*.py'])
-          print('archive_source_candidates='+json.dumps([l for l in r.stdout.splitlines() if re.fullmatch(r'/opt/[a-zA-Z0-9_.\-/]+\.py',l)][:18]),flush=True)
-          def get_reason(name):
-              q=run(['docker','logs','--since','20m','--timestamps','--tail','150',name])
-              lines=[l.partition(' ')[2] for l in (q.stdout+chr(10)+q.stderr).splitlines()]
-              dicts=[]
-              for l in lines:
-                  a=l.find('{')
-                  if a<0: continue
-                  try: v=json.loads(l[a:])
-                  except ValueError: continue
-                  if not isinstance(v,dict): continue
-                  vals={k:v[k] for k in ('code','errno','reason_code','status','error_class','event','type','kind') if k in v and (isinstance(v[k],int) or isinstance(v[k],str) and re.fullmatch(r'[A-Za-z_]{2,42}',v[k]))}
-                  if vals and vals not in dicts: dicts.append(vals)
-              print(json.dumps({'container_status_metadata':name,'records':dicts[:18]}),flush=True)
-          for n in ('epic-cnt-archive-worker','epic-cnt-capture'): get_reason(n)
-          for url in ('/srv/cnt-archive/state/cleanup-status.json','/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog/status.json','/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog/state.json'):
-              p=Path(url)
-              if not p.is_file() or p.is_symlink() or p.stat().st_size>200000: continue
-              try: data=json.loads(p.read_text())
-              except ValueError: continue
-              if not isinstance(data,dict): continue
-              def fields(d,depth=0):
-                  o={}
-                  for k,v in d.items():
-                      if not re.fullmatch(r'[A-Za-z_]{2,45}',k) or re.search(r'token|secret|key|url|session|auth',k,re.I): continue
-                      if re.search(r'age|time|count|fail|restart|fresh|disk|status|error|reason|speed|pid|running|exit|frame|buffer|phase',k,re.I):
-                          if isinstance(v,(bool,int,float)) or isinstance(v,str) and re.fullmatch(r'[a-z_]{2,36}|\d{4}-\d\d-\d\d[T +:0-9.Z-]+',v): o[k]=v
-                          elif depth==0 and isinstance(v,dict): o[k]=fields(v,1)
-                  return o
-              print(json.dumps({'diagnostic_file':p.parent.name+'/'+p.name,'metadata':fields(data)}),flush=True)
-          print('read_only_no_host_changes',flush=True)
+          def run(*args):
+              return subprocess.run(args, timeout=12, capture_output=True, text=True)
+          archive='epic-cnt-archive-worker'
+          output=run('docker','top',archive,'-eo','pid,ppid,comm').stdout
+          sample=[]
+          for row in output.splitlines()[1:]:
+              p, _, comm=row.split(None, 2)
+              try:
+                  argv=Path(f'/proc/{p}/cmdline').read_bytes().split(b'\0')
+                  env=dict(x.split(b'=',1) for x in Path(f'/proc/{p}/environ').read_bytes().split(b'\0') if b'=' in x)
+              except OSError:
+                  continue
+              scripts=[a.decode() for a in argv if re.fullmatch(rb'(?:/opt/cnt/)?(?:cnt-[a-z-]+|episode-cutter)\.(?:sh|py)',a)]
+              v={k.decode():float(env[k]) for k in [b'CNT_MIN_FREE_GB',b'CNT_SEGMENT_SECONDS'] if re.fullmatch(rb'[0-9]+(?:\.[0-9]+)?',env.get(k,b''))}
+              if scripts or 'ffmpeg' in comm:
+                  sample.append({'process':comm,'scripts':scripts,'safe_settings':v})
+          p=Path('/srv/cnt-archive')
+          space=shutil.disk_usage(p)
+          src=run('docker','exec',archive,'cat','/opt/cnt/cnt-rolling-recorder.sh')
+          s=src.stdout
+          print(json.dumps({'processes':sample,'free_gib':round(space.free/(1024**3),3),'user_available_gib':round(os.statvfs(p).f_bavail*os.statvfs(p).f_frsize/(1024**3),3),'low_disk_marker':(p/'state/low_disk').exists(),'active_rolling_source_exit':src.returncode,'source_sha256':hashlib.sha256(s.encode()).hexdigest(),'source_default_min':re.findall(r'CNT_MIN_FREE_GB:-([\d.]+)',s),'source_resume_margin':re.findall(r'BEGIN\{print g\+([\d.]+)\}',s),'source_tests_disk_before_start':'elif [ -z "$FF" ]' in s}))
+          q=run('docker','logs','--since','2026-12-17T20:05:00Z','--tail','3500',archive)
+          t=q.stdout+'\n'+q.stderr
+          for label, pat in {'low_disk':r'low.disk|space.*(?:below|threshold)|no space left', 'recorder_started':r'\[cnt-rolling\].*recording pid', 'recorder_ffmpeg_exit':r'\[cnt-rolling\].*ffmpeg exited', 'duplicate_bind':r'address already in use', 'signature':r'\[cnt-rolling\]'}.items():
+              match=[ln for ln in t.splitlines() if re.search(pat,ln,re.I)]
+              print(json.dumps({'category':label,'count':len(match),'latest_safe_timestamp':next(iter(re.findall(r'20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d',match[-1])),None) if match else None}))
+          probe='epic-cnt-capture'
+          for line in run('docker','top',probe,'-eo','pid,ppid,comm').stdout.splitlines()[1:]:
+              p,_,proc=line.split(None,2)
+              if proc!='ffmpeg': continue
+              try:
+                  args=Path(f'/proc/{p}/cmdline').read_bytes()
+              except OSError: continue
+              print(json.dumps({'active_encoder_loopback_tap_port_24010':b'udp://127.0.0.1:24010' in args}))
+          print('read_only_no_host_changes')
           REMOTE
