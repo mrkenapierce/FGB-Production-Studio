@@ -5,38 +5,48 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 18 Dec 2026 23:59:47 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 04:24:25 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Bears vs. Bills: How to Watch, Odds, Previews, Milestones and More</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Bills: How to Watch, Odds, Previews, Milestones and More</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-vs-bills-watch-odds-010000894.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6e84861bad05b1d8799b</guid>
+      <pubDate>Sat, 19 Dec 2026 01:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>NFL Week 15 expert picks, best bets, odds: Bears or Bills in Buffalo? Can Vikings get revenge vs. Lions?</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: NFL Week 15 expert picks, best bets, odds: Bears or Bills in Buffalo? Can Vikings get revenge vs. Lions?</description>
+      <link>https://www.cbssports.com/nfl/news/nfl-week-15-expert-picks-odds-best-bets-teasers-survivor-picks/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-02a73c8acc58f03a2252</guid>
+      <pubDate>Sat, 19 Dec 2026 00:39:50 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
 
     <item>
       <title>Bears vs. Bills prediction, odds, pick: Caleb Williams looks to outduel Josh Allen in Saturday night showdown</title>
       <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears vs. Bills prediction, odds, pick: Caleb Williams looks to outduel Josh Allen in Saturday night showdown</description>
       <link>https://www.cbssports.com/nfl/news/bears-vs-bills-prediction-odds-pick-caleb-williams-josh-allen/</link>
       <guid isPermaLink="false">footballs-greatest-bears-news-92a7ccce25bfc4601f75</guid>
-      <pubDate>Fri, 18 Dec 2026 23:00:18 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:37:43 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
-      <title>Bears at Bills Q&amp;A: Iceman vs Winter Soldier</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears at Bills Q&amp;A: Iceman vs Winter Soldier</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-bills-q-iceman-vs-210000335.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f7a60b5f66ece156fdbc</guid>
-      <pubDate>Fri, 18 Dec 2026 21:00:00 GMT</pubDate>
+      <title>Bills vs. Bears in Week 15 should bring plenty of fireworks</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bills vs. Bears in Week 15 should bring plenty of fireworks</description>
+      <link>https://sports.yahoo.com/nfl/articles/bills-vs-bears-week-15-000823235.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-8202d3d36980c5dc832c</guid>
+      <pubDate>Sat, 19 Dec 2026 00:08:23 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Parlay special: Epic Saturday on Skydance networks includes UNC-Kentucky, Texas Tech-Miami and Bears-Bills</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Parlay special: Epic Saturday on Skydance networks includes UNC-Kentucky, Texas Tech-Miami and Bears-Bills</description>
-      <link>https://www.cbssports.com/betting/news/parlay-special-epic-saturday-on-skydance-networks-includes-unc-kentucky-texas-tech-miami-and-bears-bills/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-101c96174c70a06d3e5e</guid>
-      <pubDate>Fri, 18 Dec 2026 16:37:42 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
@@ -47,16 +57,6 @@
       <pubDate>Fri, 18 Dec 2026 16:33:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Chicago Bears @ Buffalo Bills: Week 15 Players to Watch</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears @ Buffalo Bills: Week 15 Players to Watch</description>
-      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-buffalo-bills-week-230000104.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-0c6582ba20b50f3af05a</guid>
-      <pubDate>Fri, 18 Dec 2026 15:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
@@ -80,8 +80,8 @@
     </item>
 
     <item>
-      <title>Bears&apos; Jeffery Simmons Leads Defensive Player of the Year Race, but Fred Warner Looms</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Jeffery Simmons Leads Defensive Player of the Year Race, but Fred Warner Looms</description>
+      <title>Bears&apos; Jeffery Simmons Should Be Leading Defensive Player of the Year Race, but Fred Warner Looms</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Jeffery Simmons Should Be Leading Defensive Player of the Year Race, but Fred Warner Looms</description>
       <link>https://www.si.com/nfl/bears/onsi/bears-jeffery-simmons-defensive-player-of-the-year-favorite</link>
       <guid isPermaLink="false">footballs-greatest-bears-news-7acb283d538bf2d6c24d</guid>
       <pubDate>Fri, 18 Dec 2026 13:40:00 GMT</pubDate>
