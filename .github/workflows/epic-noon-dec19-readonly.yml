@@ -142,5 +142,8 @@ jobs:
               safe=re.sub(r'[A-Za-z0-9_+%=-]{16,}','[private]',safe)
               signatures[safe]+=1
           print('sanitized_archive_errors='+json.dumps(signatures.most_common(5)),flush=True)
+          labels={'unauthorized':r'unauthori[sz]ed','forbidden':r'forbidden','unauthenticated':r'unauthenticated','invalid_signature':r'invalid.signature|signature.mismatch','expired':r'\bexpir(?:ed|ation)\b','missing_key':r'missing.{0,20}(?:key|secret)|(?:key|secret).{0,20}missing','authorization_error':r'authorization','rate_limited':r'rate.limit','http_401':r'\b401\b','http_403':r'\b403\b','http_404':r'\b404\b','http_503':r'\b503\b','no_episode':r'no.{0,15}episode','paused':r'\bpaused\b','out_of_window':r'(?:outside|out of).{0,25}window','auth_token':r'\btoken\b','signature':r'\bsignature\b','disabled':r'\bdisabled\b'}
+          error_lines=[l.split(' ',1)[-1].lower() for l in (got.stdout+chr(10)+got.stderr).splitlines() if 'archive' in l.lower() and 'error' in l.lower()]
+          print('archive_failure_categories='+json.dumps({k:sum(bool(re.search(v,l)) for l in error_lines) for k,v in labels.items()}),flush=True)
           print('read_only_no_host_changes',flush=True)
           REMOTE
