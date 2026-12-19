@@ -151,5 +151,28 @@ jobs:
               allowed=set('archive error exception oserror runtimeerror typeerror valueerror no paused permission retry status shutdown shutdown timeout exceeded media ffmpeg initial archive_error details capture rolling active worker handler failed unusual output startup request skipped reason cause missing ignored service write stream path watchers command index list out of range none object attribute not has invalid literal'.split())
               # Emit only known diagnostic vocabulary, with no user-controlled tokens or paths.
               print('archive_error_vocab='+json.dumps([x for x in re.findall(r'[a-z_]+',l) if x in allowed]),flush=True)
+          for d in (Path('/srv/cnt-archive/state'),Path('/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog')):
+              if d.is_dir() and not d.is_symlink():
+                  keys=[]
+                  for p in d.iterdir():
+                      if p.is_file() and not p.is_symlink() and re.fullmatch(r'[a-z][a-z0-9_.-]{0,43}\.(?:json|log|txt)',p.name,re.I):
+                          keys.append((p.name,round(time.time()-p.stat().st_mtime)))
+                  print(json.dumps({'folder_kind':d.name,'file_ages':sorted(keys)[:32]}),flush=True)
+          r=run(['docker','exec','epic-cnt-archive-worker','find','/opt','-maxdepth','2','-type','f','-name','*archive*.py'])
+          print('archive_source_candidates='+json.dumps([l for l in r.stdout.splitlines() if re.fullmatch(r'/opt/[a-zA-Z0-9_.\-/]+\.py',l)][:18]),flush=True)
+          def get_reason(name):
+              q=run(['docker','logs','--since','20m','--timestamps','--tail','150',name])
+              lines=[l.partition(' ')[2] for l in (q.stdout+chr(10)+q.stderr).splitlines()]
+              dicts=[]
+              for l in lines:
+                  a=l.find('{')
+                  if a<0: continue
+                  try: v=json.loads(l[a:])
+                  except ValueError: continue
+                  if not isinstance(v,dict): continue
+                  vals={k:v[k] for k in ('code','errno','reason_code','status','error_class','event','type','kind') if k in v and (isinstance(v[k],int) or isinstance(v[k],str) and re.fullmatch(r'[A-Za-z_]{2,42}',v[k]))}
+                  if vals and vals not in dicts: dicts.append(vals)
+              print(json.dumps({'container_status_metadata':name,'records':dicts[:18]}),flush=True)
+          for n in ('epic-cnt-archive-worker','epic-cnt-capture'): get_reason(n)
           print('read_only_no_host_changes',flush=True)
           REMOTE
