@@ -1,4 +1,4 @@
-name: EPIC disk identity and recorder contract (read only)
+name: EPIC recorder disk - prepare verified copy
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -8,9 +8,9 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 30
     steps:
-      - name: Inspect live archive mounts and cutoff timing without host changes
+      - name: Prepare only the confirmed blank disk; leave old media and services intact
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -22,30 +22,53 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > "$work/key"
           unset DEPLOY_KEY
           host=40.160.144.185
-          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
           test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
-            'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import subprocess,json,os
-          from pathlib import Path
-          def run(*args):
-              p=subprocess.run(args,text=True,capture_output=True,timeout=15)
-              print(json.dumps({'cmd':args,'rc':p.returncode,'out':p.stdout[:12000]}),flush=True)
-          run('ls','-l','/dev/disk/by-id')
-          run('wipefs','--no-act','--json','/dev/sdb')
-          run('blockdev','--getsize64','/dev/sdb')
-          run('lsblk','-n','-o','NAME,SERIAL,TYPE,FSTYPE,MOUNTPOINTS','/dev/sdb')
-          run('ssh-keygen','-lf','/etc/ssh/ssh_host_ed25519_key.pub')
-          run('which','rsync','mkfs.ext4','findmnt','mountpoint','ionice','lsof')
-          run('docker','exec','epic-cnt-archive-worker','sh','-c','p=$(command -v cnt-rolling-recorder.sh || true); [ -n "$p" ] || p=/app/cnt-rolling-recorder.sh; printf "%s\\n" "$p"; stat -c "%a %u %g" "$p"; sha256sum "$p"; grep -nE "^free_kb|^DIR=|^set |^MIN_GB|^SEG=" "$p"; command -v stat')
-          run('docker','top','epic-cnt-archive-worker','-eo','pid,ppid,comm')
-          run('stat','-c','%a %u %g %d','/srv/cnt-archive/rolling')
-          run('ls','-ld','/srv/epic-power-hour','/srv/epic-power-hour/archive-hold')
-          run('systemctl','show','epic-noon-preserve.service','epic-archive-cleanup-cnt.service','epic-episode-publisher.service','-p','ActiveState','-p','SubState')
-          result=subprocess.run(['docker','compose','-p','epic-cnt-transport','-f','/opt/cnt-transport/docker-compose.phase2.yml','config','--format','json'],capture_output=True,text=True,timeout=15,cwd='/opt/cnt-transport')
-          if result.returncode==0:
-              w=json.loads(result.stdout)['services']['archive_worker']
-              print(json.dumps({'compose_worker':{k:w.get(k) for k in ('image','container_name','network_mode','volumes','restart','user','working_dir')}}),flush=True)
-          else: print('compose_config_failed',result.returncode)
+            'sudo -n timeout 1650 bash -s' <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          exec 9>/run/lock/epic-recorder-disk-migration.lock
+          flock -n 9
+          test "$(hostname -s)" = vps-a13eee97
+          test "$(findmnt -n -o SOURCE -T /)" = /dev/sda1
+          root=/srv/cnt-archive/rolling
+          stage=/srv/epic-recorder-new-disk-staging
+          expected=50c31ee0-61a7-488a-be0e-3def2bb24a2d
+          dev=$(readlink -e "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_$expected")
+          test "$dev" = /dev/sdb
+          test -d "$root" && test ! -L "$root"
+          test "$(findmnt -n -o SOURCE -T "$root")" = /dev/sda1
+          test "$(lsblk -dn -o SERIAL "$dev" | xargs)" = "$expected"
+          test "$(lsblk -dn -o TYPE "$dev" | xargs)" = disk
+          test "$(blockdev --getsize64 "$dev")" = 107374182400
+          test "$(lsblk -nr -o NAME "$dev" | wc -l)" = 1
+          test -z "$(lsblk -nr -o MOUNTPOINT "$dev" | tr -d '[:space:]')"
+          test ! -e "$stage"
+          command -v rsync >/dev/null
+          command -v mkfs.ext4 >/dev/null
+          command -v ionice >/dev/null
+          wipefs -n --json "$dev" | python3 -c 'import json,sys; assert json.load(sys.stdin)["signatures"] == []'
+          if blkid -p "$dev"; then echo 'Refusing device with an existing signature'; exit 1; else test "$?" = 2; fi
+          size=$(du -sx -B1 "$root" | awk '{print $1}')
+          test "$size" -gt 0
+          test "$size" -lt 70000000000
+          capture=$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' epic-cnt-capture)
+          mkfs.ext4 -q -L epic-recorder -m 1 "$dev"
+          uuid=$(blkid -s UUID -o value "$dev")
+          test -n "$uuid"
+          install -d -m 0700 "$stage"
+          mount -o nodev,nosuid "UUID=$uuid" "$stage"
+          trap 'sync -f "$stage"; umount "$stage"' EXIT
+          test "$(findmnt -n -o SOURCE --mountpoint "$stage")" = "$dev"
+          dest="$stage/rolling"
+          mkdir "$dest"
+          ionice -c 2 -n 7 nice -n 15 rsync -aHAXx --numeric-ids -- "$root/" "$dest/"
+          verify=$(ionice -c 2 -n 7 nice -n 15 rsync -aHAXxnc --numeric-ids --itemize-changes -- "$root/" "$dest/")
+          test -z "$verify" || { echo 'Files changed during copy; no cutover performed'; exit 1; }
+          test "$(stat -c '%u:%g:%a' "$root")" = "$(stat -c '%u:%g:%a' "$dest")"
+          test "$capture" = "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' epic-cnt-capture)"
+          printf 'staged_uuid=%s files=%s available_bytes=%s capture_unchanged=yes\n' "$uuid" "$(find "$dest" -xdev -type f | wc -l)" "$(df -B1 --output=avail "$stage" | tail -1 | tr -d ' ')"
           REMOTE
