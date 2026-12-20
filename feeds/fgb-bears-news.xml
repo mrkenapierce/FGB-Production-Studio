@@ -5,28 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 20 Dec 2026 11:23:14 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 16:15:30 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Buffalo Bills fans’ GIF reactions to Week 15 win over Chicago Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Buffalo Bills fans’ GIF reactions to Week 15 win over Chicago Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/buffalo-bills-fans-gif-reactions-064304965.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-36644100411c61c8021f</guid>
-      <pubDate>Sun, 20 Dec 2026 06:55:37 GMT</pubDate>
+      <title>Bears vs. Bills: Inside the Snap Counts, Stats, and More</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Bills: Inside the Snap Counts, Stats, and More</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-vs-bills-inside-snap-154108010.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6e16742978d721e4c901</guid>
+      <pubDate>Sun, 20 Dec 2026 15:41:08 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Is C.J. Gardner-Johnson looking to reunite with the Bears?</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Is C.J. Gardner-Johnson looking to reunite with the Bears?</description>
-      <link>https://sports.yahoo.com/nfl/articles/c-j-gardner-johnson-looking-065526469.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-284731f7e0c839651a7b</guid>
-      <pubDate>Sun, 20 Dec 2026 06:55:26 GMT</pubDate>
+      <title>Bills rally past Bears to clinch AFC East behind 4 Josh Allen TDs</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bills rally past Bears to clinch AFC East behind 4 Josh Allen TDs</description>
+      <link>https://www.cbssports.com/nfl/news/bills-rally-past-bears-to-clinch-afc-east-behind-4-josh-allen-tds/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-f6e55e5a8fc05a98e8e9</guid>
+      <pubDate>Sun, 20 Dec 2026 07:49:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>4 Bills observations after a wild win that the Bears nearly stole</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: 4 Bills observations after a wild win that the Bears nearly stole</description>
+      <link>https://sports.yahoo.com/nfl/articles/4-bills-observations-wild-win-154813033.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-0931a1ddc0b59d2ca6f1</guid>
+      <pubDate>Sun, 20 Dec 2026 07:48:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Can Caleb Williams, Bears offense carry an injury-plagued defense down the stretch?</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Can Caleb Williams, Bears offense carry an injury-plagued defense down the stretch?</description>
+      <link>https://www.nytimes.com/athletic/7876247/2026/12/20/bears-bills-caleb-williams-injuries-defense/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-67e0269bfd1b4ed1a455</guid>
+      <pubDate>Sun, 20 Dec 2026 07:03:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+    </item>
+
+    <item>
+      <title>3 Winners and 4 Losers From Chicago Bears&apos; Week 15 Loss Against the Bills</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: 3 Winners and 4 Losers From Chicago Bears&apos; Week 15 Loss Against the Bills</description>
+      <link>https://www.si.com/nfl/bears/onsi/winners-losers-chicago-bears-week-15-loss-bills</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-0b18d62ae7be77df7896</guid>
+      <pubDate>Sun, 20 Dec 2026 06:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
@@ -40,51 +70,21 @@
     </item>
 
     <item>
-      <title>Familiar Routine for Caleb Williams and Bears Offense Means Loss to Bills</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Familiar Routine for Caleb Williams and Bears Offense Means Loss to Bills</description>
-      <link>https://www.si.com/nfl/bears/onsi/familiar-routine-for-caleb-williams-and-bears-offense-means-loss-to-bills</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f259ad7f67f711062611</guid>
-      <pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate>
+      <title>Ben Johnson Explains Controversial Onside Kick Decision After Bears&apos; Loss to Bills</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Ben Johnson Explains Controversial Onside Kick Decision After Bears&apos; Loss to Bills</description>
+      <link>https://www.si.com/nfl/bears/onsi/ben-johnson-explains-controversial-onside-kick-decision-bears-loss-bills</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-2f3bf8385cb59ee1cf11</guid>
+      <pubDate>Sun, 20 Dec 2026 05:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>Josh Allen and Attrition Eat Away at Bears Defense in Loss to Bills</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Josh Allen and Attrition Eat Away at Bears Defense in Loss to Bills</description>
-      <link>https://www.si.com/nfl/bears/onsi/josh-allen-attrition-eat-away-bears-defense-loss-bills</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-5c7236010180b1482c01</guid>
-      <pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Bears vs. Bills prediction, odds, pick: Caleb Williams, Josh Allen duel in Saturday night showdown</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears vs. Bills prediction, odds, pick: Caleb Williams, Josh Allen duel in Saturday night showdown</description>
-      <link>https://www.cbssports.com/nfl/news/bears-vs-bills-prediction-odds-pick-caleb-williams-josh-allen/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-92a7ccce25bfc4601f75</guid>
-      <pubDate>Sun, 20 Dec 2026 01:32:12 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Kalshi promo code CBSSPORTS55: Claim $55 bonus for Miami-Texas Tech, Bills-Bears, NFL on Saturday</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Kalshi promo code CBSSPORTS55: Claim $55 bonus for Miami-Texas Tech, Bills-Bears, NFL on Saturday</description>
-      <link>https://www.cbssports.com/prediction/news/kalshi-promo-code-cbssports55-claim-55-bonus-for-miami-texas-tech-bills-bears-nfl-saturday/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-b12f744c1ec131cbad91</guid>
-      <pubDate>Sun, 20 Dec 2026 00:39:45 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Bears’ defense crumbles in loss to Bills as injury bug keeps biting</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: Bears’ defense crumbles in loss to Bills as injury bug keeps biting</description>
-      <link>https://www.nytimes.com/athletic/7876279/2026/12/20/bears-defense-crumbles-loss-bills-injuries/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-b6c95d14236e9d700302</guid>
-      <pubDate>Sun, 20 Dec 2026 00:14:00 GMT</pubDate>
+      <title>Bears’ offense starts fast but can’t keep up pace as 8-game winning streak ends</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Bears’ offense starts fast but can’t keep up pace as 8-game winning streak ends</description>
+      <link>https://www.nytimes.com/athletic/7876248/2026/12/20/bears-offense-caleb-williams-loss-bills/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-8ca19a9bf3f52b5d7e9a</guid>
+      <pubDate>Sun, 20 Dec 2026 03:59:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
