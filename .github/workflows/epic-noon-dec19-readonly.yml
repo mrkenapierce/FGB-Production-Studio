@@ -35,13 +35,6 @@ jobs:
           def sample():
               p=subprocess.run(['docker','exec','-i','epic-cnt-capture','python3','-B','-'],input=script,text=True,capture_output=True,timeout=12)
               return json.loads(p.stdout) if p.returncode==0 else {'capture_probe_failed':True}
-          try:
-              req=urllib.request.Request('https://epiccontentcreatorgrants.org/channels/cruisenewstrivia/broadcast',headers={'Cache-Control':'no-cache'})
-              with urllib.request.urlopen(req,timeout=8) as f: html=f.read(2000000).decode(errors='replace')
-              paths=sorted(set(re.findall(r'<script\\b[^>]*\\bsrc=["\'](/assets/[^"\']+-[\\w-]{6,}\\.m?js)["\']',html,re.I)))
-              output({'served_script_paths':paths[:12]})
-          except Exception as e:
-              output({'served_fetch_error_type':type(e).__name__,'status':getattr(e,'code',None)})
           first=sample()
           time.sleep(6)
           second=sample()
@@ -52,10 +45,14 @@ jobs:
               with p.open('rb') as f:
                   f.seek(max(0,p.stat().st_size-2_000_000))
                   for line in f.read(2_000_000).decode(errors='replace').splitlines():
-                      tm=re.search(r'1219/\d{6}',line)
+                      tm=re.search(r'(?:1219|1220)/\d{6}',line)
                       if not tm or tm[0]<'1219/222244' or 'EPIC_AIR_BOUNDARY ' not in line: continue
                       ev=re.search(r'["\\]+event["\\]+\s*:\s*["\\]+(start|tick|interrupted|end)',line)
                       if ev: rows.append((tm[0],ev[1]))
           output({'post_reload_marker_counts':dict(Counter(v for _,v in rows)),'recent_boundaries':[pair for pair in rows if pair[1]!='tick'][-16:],'latest_marker':rows[-1] if rows else None})
+          wp=Path('/var/lib/docker/volumes/epic-cnt-capture-state/_data/watchdog/status.json')
+          if wp.is_file() and not wp.is_symlink() and wp.stat().st_size < 10000:
+              obj=json.loads(wp.read_text())
+              output({'watchdog':{k:obj.get(k) for k in ('restarts_last_hour','restarts_total','consecutive_failures','origin_outage')}})
           print('read_only_no_host_changes')
           REMOTE
