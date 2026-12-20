@@ -1,4 +1,4 @@
-name: EPIC recorder dedicated-disk preflight (read only)
+name: EPIC disk identity and recorder contract (read only)
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Inspect block devices and recorder layout without host changes
+      - name: Inspect live archive mounts and cutoff timing without host changes
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -27,18 +27,25 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
             'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import subprocess,json
+          import subprocess,json,os
+          from pathlib import Path
           def run(*args):
               p=subprocess.run(args,text=True,capture_output=True,timeout=15)
-              print(json.dumps({'cmd':args,'rc':p.returncode,'out':p.stdout[:24000]}),flush=True)
-          run('hostname')
-          run('lsblk','-b','-o','NAME,PATH,SIZE,TYPE,PKNAME,FSTYPE,UUID,MOUNTPOINTS,MODEL,SERIAL')
-          run('findmnt','-T','/srv/cnt-archive','-no','SOURCE,TARGET,FSTYPE')
-          run('findmnt','-R','/srv/cnt-archive','-no','SOURCE,TARGET,FSTYPE')
-          run('df','-B1','/srv/cnt-archive','/srv/cnt-archive/rolling')
-          run('du','-sx','-B1','/srv/cnt-archive/rolling')
-          run('docker','ps','--format','{{.Names}} {{.Status}}')
-          run('docker','inspect','--format','{{.Name}} {{.Id}} {{.HostConfig.NetworkMode}} {{json .Mounts}} {{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.project.config_files"}}','epic-cnt-capture','epic-cnt-archive-worker')
-          run('systemctl','list-timers','--all','--no-pager','cnt*','epic*')
-          run('ls','-ld','/srv/cnt-archive','/srv/cnt-archive/rolling','/srv/cnt-archive/state')
+              print(json.dumps({'cmd':args,'rc':p.returncode,'out':p.stdout[:12000]}),flush=True)
+          run('ls','-l','/dev/disk/by-id')
+          run('wipefs','--no-act','--json','/dev/sdb')
+          run('blockdev','--getsize64','/dev/sdb')
+          run('lsblk','-n','-o','NAME,SERIAL,TYPE,FSTYPE,MOUNTPOINTS','/dev/sdb')
+          run('ssh-keygen','-lf','/etc/ssh/ssh_host_ed25519_key.pub')
+          run('which','rsync','mkfs.ext4','findmnt','mountpoint','ionice','lsof')
+          run('docker','exec','epic-cnt-archive-worker','sh','-c','p=$(command -v cnt-rolling-recorder.sh || true); [ -n "$p" ] || p=/app/cnt-rolling-recorder.sh; printf "%s\\n" "$p"; stat -c "%a %u %g" "$p"; sha256sum "$p"; grep -nE "^free_kb|^DIR=|^set |^MIN_GB|^SEG=" "$p"; command -v stat')
+          run('docker','top','epic-cnt-archive-worker','-eo','pid,ppid,comm')
+          run('stat','-c','%a %u %g %d','/srv/cnt-archive/rolling')
+          run('ls','-ld','/srv/epic-power-hour','/srv/epic-power-hour/archive-hold')
+          run('systemctl','show','epic-noon-preserve.service','epic-archive-cleanup-cnt.service','epic-episode-publisher.service','-p','ActiveState','-p','SubState')
+          result=subprocess.run(['docker','compose','-p','epic-cnt-transport','-f','/opt/cnt-transport/docker-compose.phase2.yml','config','--format','json'],capture_output=True,text=True,timeout=15,cwd='/opt/cnt-transport')
+          if result.returncode==0:
+              w=json.loads(result.stdout)['services']['archive_worker']
+              print(json.dumps({'compose_worker':{k:w.get(k) for k in ('image','container_name','network_mode','volumes','restart','user','working_dir')}}),flush=True)
+          else: print('compose_config_failed',result.returncode)
           REMOTE
