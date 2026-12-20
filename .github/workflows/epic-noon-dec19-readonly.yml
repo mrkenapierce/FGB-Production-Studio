@@ -1,4 +1,4 @@
-name: EPIC recorder-only dedicated disk cutover
+name: EPIC recorder-only cutover with corrected process verification
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -8,9 +8,9 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 6
     steps:
-      - name: Only after verified copy, remount rolling archive and recreate archive worker only
+      - name: Verify prior rollback then install the recorder-only storage mount
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -27,24 +27,15 @@ jobs:
           test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
           ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
-            'sudo -n timeout 1550 bash -s' <<'REMOTE'
+            'sudo -n timeout 285 bash -s' <<'REMOTE'
           set -euo pipefail
           test "$(hostname -s)" = vps-a13eee97
-          invocation=fc7a5cc4210b44aea0bd77fcd4b81480
-          uuid=6245a150-a11f-49af-b492-1091476c84db
-          proof=''
-          for i in {1..75}; do
-            test "$(date -u +%s)" -lt "$(date -u -d '2026-12-21 01:15:51Z' +%s)"
-            proof=$(journalctl "_SYSTEMD_INVOCATION_ID=$invocation" --no-pager -o cat | grep -E "^staged_uuid=$uuid files=[1-9][0-9]* available_bytes=[1-9][0-9]* capture_unchanged=yes$" || true)
-            if [ -n "$proof" ] && ! mountpoint -q /srv/epic-recorder-new-disk-staging; then break; fi
-            s=$(systemctl show epic-recorder-copy-verify-20261220.service -p ActiveState --value)
-            if [ "$s" = failed ]; then journalctl "_SYSTEMD_INVOCATION_ID=$invocation" --no-pager -o cat | tail -12; exit 1; fi
-            if [ "$((i % 6))" = 1 ]; then echo 'Waiting for independent archive checksum proof'; fi
-            sleep 18
-          done
-          test -n "$proof"
-          ! mountpoint -q /srv/epic-recorder-new-disk-staging
-          echo "$proof"
+          test "$(date -u +%s)" -lt "$(date -u -d '2026-12-21 01:15:51Z' +%s)"
+          test "$(docker inspect -f '{{.Id}}' epic-cnt-capture)" = 71aaa2639ca308628fd6a31cb50bb660e964d13a2607ddfd03f182676eb15d32
+          old=/opt/cnt-transport/epic-disk-cutover.jp5grC
+          cmp -s "$old/fstab.before" /etc/fstab
+          cmp -s "$old/compose.before.yml" /opt/cnt-transport/docker-compose.phase2.yml
+          journalctl "_SYSTEMD_INVOCATION_ID=fc7a5cc4210b44aea0bd77fcd4b81480" --no-pager -o cat | grep -E '^staged_uuid=6245a150-a11f-49af-b492-1091476c84db files=164 available_bytes=[1-9][0-9]* capture_unchanged=yes$'
           echo "cutover_started_utc=$(date -u +%FT%TZ)"
           set -euo pipefail
           umask 077
@@ -69,9 +60,22 @@ jobs:
           test "$(blockdev --getsize64 "$dev")" = 107374182400
           test "$(blkid -s UUID -o value "$dev")" = "$uuid"
           test "$(blkid -s TYPE -o value "$dev")" = ext4
-          test -d "$stage" && ! mountpoint -q "$stage"
-          test -d "$root" && test ! -L "$root" && ! mountpoint -q "$root"
-          test ! -e "$data" && test ! -e "$script"
+          test -d "$stage"
+          if mountpoint -q "$stage"; then exit 1; fi
+          test -d "$root"
+          test ! -L "$root"
+          if mountpoint -q "$root"; then exit 1; fi
+          if [ -e "$data" ]; then
+            test -d "$data"
+            test ! -L "$data"
+            test "$(stat -c %u "$data")" = 0
+            test -z "$(find "$data" -mindepth 1 -maxdepth 1 -print -quit)"
+          fi
+          if [ -e "$script" ]; then
+            test -f "$script"
+            test ! -L "$script"
+            cmp -s "$script" /opt/cnt-transport/epic-disk-cutover.jp5grC/recorder.new
+          fi
           test "$(findmnt -n -o SOURCE -T "$root")" = /dev/sda1
           test ! -L "$cfg" && test ! -L /etc/fstab
           grep -Fq cnt-rolling-recorder.sh "$cfg"
@@ -82,7 +86,10 @@ jobs:
           oldimage=$(docker inspect -f '{{.Image}}' "$worker")
           test "$(docker image inspect -f '{{.Id}}' epic-cnt-phase2:staged)" = "$oldimage"
           test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$worker")" = "container:$capid"
-          if docker top "$worker" -eo comm | grep -Fxq ffmpeg; then echo 'Unexpected active recorder; no change'; exit 1; fi
+          worker_top() { docker top "$worker" -eo pid,ppid,comm; }
+          has_ffmpeg() { awk '$3=="ffmpeg" {seen=1} END {exit !seen}'; }
+          old_top=$(worker_top)
+          if printf '%s\n' "$old_top" | has_ffmpeg; then echo 'Unexpected active recorder; no change'; exit 1; fi
           bk=$(mktemp -d /opt/cnt-transport/epic-disk-cutover.XXXXXX)
           cp -a "$cfg" "$bk/compose.before.yml"
           cp -a /etc/fstab "$bk/fstab.before"
@@ -189,10 +196,11 @@ jobs:
           test "$(docker exec "$worker" stat -c %d /cnt-archive/state)" = "$(stat -c %d /srv/cnt-archive/state)"
           docker exec "$worker" bash /opt/cnt/cnt-rolling-recorder.sh --preflight
           for _ in {1..15}; do
-            if docker top "$worker" -eo comm | grep -Fxq ffmpeg; then break; fi
+            if worker_top | has_ffmpeg; then break; fi
             sleep 2
           done
-          docker top "$worker" -eo comm | grep -Fx ffmpeg
+          worker_top | has_ffmpeg
+          echo 'Recorder ffmpeg process verified'
           test "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$cap")" = "$capstate"
           echo 'Recorder moved; same live capture, same worker image, safe mount checks passed'
           printf 'capture_identity=%s backup=%s\n' "$capstate" "$bk"
