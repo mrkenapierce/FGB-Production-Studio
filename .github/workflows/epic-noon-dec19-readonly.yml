@@ -1,4 +1,4 @@
-name: EPIC recorder entry point verification (read only)
+name: EPIC recorder copy checkpoint (read only)
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -27,27 +27,18 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
             'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import subprocess,json,os,re
-          from pathlib import Path
-          w='epic-cnt-archive-worker'
-          def run(args):
-              p=subprocess.run(args,text=True,capture_output=True,timeout=15)
-              return p.stdout if p.returncode==0 else ''
-          d=json.loads(run(['docker','inspect',w]))[0]
-          pf=Path('/opt/cnt-transport/docker-compose.phase2.yml')
-          txt=pf.read_text()
-          block=re.search(r'(?ms)^  archive_worker:\s*\n(.*?)(?=^(?:  \w[^\n]*:|\w)|\Z)',txt)
-          print(json.dumps({'compose_lines':[line for line in (block[1].splitlines() if block else []) if re.match(r'\s+(volumes:|image:|container_name:|network_mode:|command:|entrypoint:|restart:|-[ \t]+/srv/cnt-archive:)',line)]}))
-          print(json.dumps({'worker_cmd_paths':[v for v in d['Config']['Cmd'] or [] if re.fullmatch(r'[A-Za-z0-9_./-]+\.(?:sh|py)',v)],'worker_image_name':d['Config']['Image'],'worker_image_id':d['Image']}))
-          pids=run(['docker','top',w,'-eo','pid']).split()[1:]
-          for pid in pids:
-              try: parts=Path('/proc',pid,'cmdline').read_bytes().decode(errors='ignore').split('\0')
-              except OSError: continue
-              paths=[s for s in parts if re.fullmatch(r'[-a-zA-Z0-9_/\.]+\.(?:sh|py)',s)]
-              if paths: print(json.dumps({'pid':pid,'paths':paths,'cwd':os.readlink('/proc/'+pid+'/cwd')}))
-          candidates=run(['docker','exec',w,'find','/opt','/usr/local/bin','-maxdepth','4','-name','cnt-rolling-recorder.sh'])
-          for path in candidates.splitlines():
-              if not re.fullmatch(r'/[-a-zA-Z0-9_/\.]+/cnt-rolling-recorder.sh',path): continue
-              text=run(['docker','exec',w,'cat',path])
-              print(json.dumps({'recorder_path':path,'sha':run(['docker','exec',w,'sha256sum',path]).split()[0],'storage_contract':[l for l in text.splitlines() if re.match(r'^(free_kb|DIR=|MIN_GB=|SEG=|set |\s+f=|\s+if \[ "\$f"|\s+elif \[ -z)',l)]}))
+          import subprocess,json
+          def run(*args):
+              p=subprocess.run(args,text=True,capture_output=True,timeout=12)
+              print(json.dumps({'cmd':args,'rc':p.returncode,'out':p.stdout[:4000]}),flush=True)
+          run('hostname')
+          run('lsblk','-b','-o','NAME,PATH,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS,SERIAL')
+          run('ps','-C','rsync','-o','pid,ppid,etime,comm')
+          run('findmnt','-T','/srv/cnt-archive/rolling','-no','SOURCE,TARGET,FSTYPE')
+          run('findmnt','--mountpoint','/srv/epic-recorder-new-disk-staging','-no','SOURCE,TARGET,FSTYPE')
+          run('df','-B1','/srv/epic-recorder-new-disk-staging')
+          run('ls','-ld','/srv/epic-recorder-new-disk-staging/rolling')
+          run('docker','inspect','-f','{{.Id}} {{.State.StartedAt}} {{.State.Health.Status}}','epic-cnt-capture')
+          run('uptime','-s')
+          run('flock','-n','/run/lock/epic-recorder-disk-migration.lock','true')
           REMOTE
