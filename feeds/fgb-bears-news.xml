@@ -5,18 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 20 Dec 2026 20:12:32 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 23:31:55 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Bears to sign C.J. Gardner-Johnson amidst DB injuries</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears to sign C.J. Gardner-Johnson amidst DB injuries</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-sign-c-j-gardner-193047402.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d1643b062614edd5e42e</guid>
-      <pubDate>Sun, 20 Dec 2026 19:30:47 GMT</pubDate>
+      <title>Week 15 overreactions: NFC East race over? Bears, Bengals aren&apos;t Super Bowl caliber teams?</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Week 15 overreactions: NFC East race over? Bears, Bengals aren&apos;t Super Bowl caliber teams?</description>
+      <link>https://www.cbssports.com/nfl/news/nfl-week-15-overreactions-nfc-east-commanders-giants-bengals-bears/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-1813b9622258d57c4bc7</guid>
+      <pubDate>Sun, 20 Dec 2026 23:11:23 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Chicago Bears Injury Updates on Coby Bryant, Dillon Thieneman, Kyler Gordon, and Elijah Hicks</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Injury Updates on Coby Bryant, Dillon Thieneman, Kyler Gordon, and Elijah Hicks</description>
+      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-injury-updates-coby-223000685.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d9e1988566d0b5760ef9</guid>
+      <pubDate>Sun, 20 Dec 2026 22:30:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>C.J. Gardner-Johnson returning to Bears after Bills release over spitting incident</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: C.J. Gardner-Johnson returning to Bears after Bills release over spitting incident</description>
+      <link>https://sports.yahoo.com/nfl/articles/c-j-gardner-johnson-returning-221607314.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-9c7ac4c516b66fd72245</guid>
+      <pubDate>Sun, 20 Dec 2026 22:16:07 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears to sign veteran defensive back C.J. Gardner-Johnson amid slew of defensive injuries</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears to sign veteran defensive back C.J. Gardner-Johnson amid slew of defensive injuries</description>
+      <link>https://www.cbssports.com/nfl/news/bears-to-sign-veteran-defensive-back-c-j-gardner-johnson/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-395637411093b7167e40</guid>
+      <pubDate>Sun, 20 Dec 2026 21:49:21 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Chicago Bears up-to-date playoff scenarios</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears up-to-date playoff scenarios</description>
+      <link>https://www.chicagobears.com/news/chicago-bears-playoff-scenarios-standings-2026-wild-card-nfc-north-division</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-39a0398581efa8e67093</guid>
+      <pubDate>Sun, 20 Dec 2026 21:26:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
 
     <item>
@@ -30,63 +70,23 @@
     </item>
 
     <item>
-      <title>Josh Allen&apos;s thank you to Bears&apos; star for trash talking was years in making</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Josh Allen&apos;s thank you to Bears&apos; star for trash talking was years in making</description>
-      <link>https://sports.yahoo.com/nfl/articles/josh-allens-thank-bears-star-194831664.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-03d148826f6235b12cbb</guid>
-      <pubDate>Sun, 20 Dec 2026 11:48:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>C.J. Gardner-Johnson Appears to Confirm Signing With Chicago Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: C.J. Gardner-Johnson Appears to Confirm Signing With Chicago Bears</description>
-      <link>https://www.si.com/nfl/bears/onsi/c-j-gardner-johnson-appears-confirm-signing-chicago-bears</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-53909091bbba5ee67bd3</guid>
-      <pubDate>Sun, 20 Dec 2026 11:01:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Bills rally past Bears to clinch AFC East behind 4 Josh Allen TDs</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bills rally past Bears to clinch AFC East behind 4 Josh Allen TDs</description>
-      <link>https://www.cbssports.com/nfl/news/bills-rally-past-bears-to-clinch-afc-east-behind-4-josh-allen-tds/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f6e55e5a8fc05a98e8e9</guid>
-      <pubDate>Sun, 20 Dec 2026 09:05:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Jeffery Simmons Discusses Scuffle With Dion Dawkins After Bills Beat Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Jeffery Simmons Discusses Scuffle With Dion Dawkins After Bills Beat Bears</description>
-      <link>https://www.si.com/nfl/bears/onsi/jeffery-simmons-discusses-scuffle-dion-dawkins-bears-bills</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-e93e57fdfeb203a409d7</guid>
-      <pubDate>Sun, 20 Dec 2026 09:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Takeaways from Bears-Bills Week 15 matchup | &apos;NFL GameDay Preview&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Takeaways from Bears-Bills Week 15 matchup | &apos;NFL GameDay Preview&apos;</description>
-      <link>https://www.nfl.com/videos/takeaways-from-bears-bills-week-15-matchup-nfl-gameday-preview</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d4c5a826a1631d5689b0</guid>
-      <pubDate>Sun, 20 Dec 2026 08:56:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Bears’ offense starts fast but can’t keep up pace as 8-game winning streak ends</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: Bears’ offense starts fast but can’t keep up pace as 8-game winning streak ends</description>
-      <link>https://www.nytimes.com/athletic/7876248/2026/12/20/bears-offense-caleb-williams-loss-bills/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-8ca19a9bf3f52b5d7e9a</guid>
-      <pubDate>Sun, 20 Dec 2026 08:50:00 GMT</pubDate>
+      <title>Bears plan to reunite with C.J. Gardner-Johnson to boost injury-riddled secondary</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Bears plan to reunite with C.J. Gardner-Johnson to boost injury-riddled secondary</description>
+      <link>https://www.nytimes.com/athletic/7878270/2026/12/20/cj-gardner-johnson-sign-bears-injuries/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-654df5ecc8850624a441</guid>
+      <pubDate>Sun, 20 Dec 2026 14:31:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+    </item>
+
+    <item>
+      <title>Dillon Thieneman, Kyler Gordon, Elijah Hicks Injury Updates From Bears Are Bad News For Week 16</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Dillon Thieneman, Kyler Gordon, Elijah Hicks Injury Updates From Bears Are Bad News For Week 16</description>
+      <link>https://www.si.com/nfl/bears/onsi/dillon-thieneman-kyler-gordon-elijah-hicks-injury-updates-bears-bad-news-week-16</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-58b413893178af541d90</guid>
+      <pubDate>Sun, 20 Dec 2026 13:28:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
