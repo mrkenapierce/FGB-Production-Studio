@@ -1,4 +1,4 @@
-name: Verify Dec 20 EPIC noon replay (read only)
+name: Verify exact Dec 20 YouTube publication receipt (read only)
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Check actual noon media, hold and publication status
+      - name: Read noon media receipt and verified publication evidence
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -30,39 +30,16 @@ jobs:
             'sudo -n timeout 85 bash -s' <<'REMOTE'
           set -euo pipefail
           test "$(hostname -s)" = vps-a13eee97
-          findmnt -T /srv/cnt-archive/rolling -n -o SOURCE,TARGET,FSTYPE
-          docker inspect -f '{{.Id}} {{.State.StartedAt}} {{.State.Health.Status}}' epic-cnt-capture
-          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
-          systemctl show epic-noon-preserve.service epic-power-hour.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp
           python3 -B - <<'PY'
           from pathlib import Path
-          import datetime as d, subprocess as sp, json, re, shutil
-          noon=d.datetime.fromisoformat("2026-12-20T18:00:00+00:00")
-          for p in [Path('/srv/cnt-archive/rolling'),Path('/srv/epic-power-hour/archive-hold/2026-12-20')]:
-           out=[]
-           for f in sorted(p.glob('live-20261220-*.ts')):
-            try: s=(d.datetime.strptime(f.stem,'live-%Y%m%d-%H%M%S-%z')-noon).total_seconds()
-            except ValueError: continue
-            if not -600<=s<3600: continue
-            cmd=['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type','-of','json']
-            try:
-             if shutil.which('ffprobe'): r=sp.run(cmd+[str(f)],capture_output=True,text=True,timeout=6)
-             elif p.name=='rolling': r=sp.run(['docker','exec','epic-cnt-archive-worker']+cmd+['/cnt-archive/rolling/'+f.name],capture_output=True,text=True,timeout=6)
-             else: r=None
-             info=json.loads(r.stdout) if r and r.returncode==0 else {}
-             out.append([f.name,s,round(float(info.get('format',{}).get('duration',0)),2),sorted({x['codec_type'] for x in info.get('streams',[]) }),f.stat().st_size])
-            except Exception as e: out.append([f.name,type(e).__name__])
-           print(json.dumps({'location':str(p),'segments':out}),flush=True)
-          parent=Path('/srv/epic-power-hour')
-          for p in parent.rglob('*'):
-           if len(p.relative_to(parent).parts)>4: continue
-           if '2026-12-20' not in str(p) or not p.is_file() or p.suffix in ('.ts','.log'): continue
-           print('day_artifact',p.relative_to(parent),p.stat().st_size,flush=True)
-           if p.suffix=='.json' and p.stat().st_size<100000:
-            try:
+          import json,re
+          root=Path('/srv/epic-power-hour')
+          for name in ['state','recordings']:
+           for p in sorted((root/name).glob('*20261220*')):
+            print(name,p.name,p.stat().st_size,flush=True)
+            if p.suffix=='.json' and p.stat().st_size<200000:
              o=json.loads(p.read_text())
-             if isinstance(o,dict): print('safe_state',json.dumps({k:v for k,v in o.items() if re.fullmatch(r'(?i)(status|state|youtube_?id|youtube_?video_?id|video_?id|published|privacy_?status|processing_?status|duration_?seconds|date|chicago_?date)',k) and isinstance(v,(int,float,str,bool)) and len(str(v))<100}),flush=True)
-            except Exception: pass
+             print(json.dumps({k:v for k,v in o.items() if re.fullmatch(r'(?i)(status|state|youtube_?id|youtube_?video_?id|video_?id|confirmed|playlistConfirmed|published|privacy_?status|processing_?status|duration_?seconds|date|chicago_?date|confirmed_at)',k) and isinstance(v,(int,float,str,bool)) and len(str(v))<100}),flush=True)
           PY
-          journalctl -u epic-noon-preserve.service -u epic-power-hour.service --since '2026-12-20 18:50:00 UTC' --no-pager -o cat | grep -Ei 'publish|hold|partial|miss|readiness|YouTube|error|failed|complete|coverage|upload|skipp' | grep -viE 'secret|credential|token|password|authorization|\?' | tail -30 | cut -c1-220 || true
+          journalctl -u epic-power-hour.service --since '2026-12-20 18:55:00 UTC' --no-pager -o cat | grep -Ei '2026-12-20|20261220|videoId|playlist|Assembled' | grep -viE 'secret|credential|token|password|authorization|\?' | tail -50 | cut -c1-210 || true
           REMOTE
