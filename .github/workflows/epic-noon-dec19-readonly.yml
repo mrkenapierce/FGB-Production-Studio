@@ -1,4 +1,4 @@
-name: EPIC recorder-only verified mount and restart
+name: Verify new EPIC recordings (read only)
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -8,9 +8,9 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
-      - name: Verify archive files, save test fragment, and switch only the archive worker
+      - name: Verify dedicated mount, capture continuity, and a closed audio and video segment
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -25,195 +25,55 @@ jobs:
           ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
           test -s "$work/known_hosts"
           test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
-          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
-            'sudo -n timeout 285 bash -s' <<'REMOTE'
+            'sudo -n timeout 85 bash -s' <<'REMOTE'
           set -euo pipefail
           test "$(hostname -s)" = vps-a13eee97
-          test "$(date -u +%s)" -lt "$(date -u -d '2026-12-21 01:15:51Z' +%s)"
-          test "$(docker inspect -f '{{.Id}}' epic-cnt-capture)" = 71aaa2639ca308628fd6a31cb50bb660e964d13a2607ddfd03f182676eb15d32
-          old=/opt/cnt-transport/epic-disk-cutover.jp5grC
-          cmp -s "$old/fstab.before" /etc/fstab
-          cmp -s "$old/compose.before.yml" /opt/cnt-transport/docker-compose.phase2.yml
-          journalctl "_SYSTEMD_INVOCATION_ID=fc7a5cc4210b44aea0bd77fcd4b81480" --no-pager -o cat | grep -E '^staged_uuid=6245a150-a11f-49af-b492-1091476c84db files=164 available_bytes=[1-9][0-9]* capture_unchanged=yes$'
-          echo "cutover_started_utc=$(date -u +%FT%TZ)"
-          set -euo pipefail
-          umask 077
-          exec 9>/run/lock/epic-recorder-disk-migration.lock
-          flock -n 9
-          exec 8>/run/lock/cnt-archive-network-reconcile.lock
-          flock -w 20 8
-          test "$(hostname -s)" = vps-a13eee97
-          test "$(findmnt -n -o SOURCE -T /)" = /dev/sda1
           root=/srv/cnt-archive/rolling
           data=/srv/epic-recorder-data
-          stage=/srv/epic-recorder-new-disk-staging
-          cd /opt/cnt-transport
-          cfg=/opt/cnt-transport/docker-compose.phase2.yml
-          script=/opt/cnt-transport/epic-recorder-dedicated-disk.sh
           worker=epic-cnt-archive-worker
-          cap=epic-cnt-capture
-          serial=50c31ee0-61a7-488a-be0e-3def2bb24a2d
-          dev=$(readlink -e "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_$serial")
-          uuid=6245a150-a11f-49af-b492-1091476c84db
-          test "$(lsblk -dn -o SERIAL "$dev" | xargs)" = "$serial"
-          test "$(blockdev --getsize64 "$dev")" = 107374182400
-          test "$(blkid -s UUID -o value "$dev")" = "$uuid"
-          test "$(blkid -s TYPE -o value "$dev")" = ext4
-          test -d "$stage"
-          if mountpoint -q "$stage"; then exit 1; fi
-          test -d "$root"
-          test ! -L "$root"
-          if mountpoint -q "$root"; then exit 1; fi
-          if [ -e "$data" ]; then
-            test -d "$data"
-            test ! -L "$data"
-            test "$(stat -c %u "$data")" = 0
-            test -z "$(find "$data" -mindepth 1 -maxdepth 1 -print -quit)"
-          fi
-          if [ -e "$script" ]; then
-            test -f "$script"
-            test ! -L "$script"
-            cmp -s "$script" /opt/cnt-transport/epic-disk-cutover.jp5grC/recorder.new
-          fi
-          test "$(findmnt -n -o SOURCE -T "$root")" = /dev/sda1
-          test ! -L "$cfg" && test ! -L /etc/fstab
-          grep -Fq cnt-rolling-recorder.sh "$cfg"
-          test "$(docker inspect -f '{{.State.Health.Status}}' "$cap")" = healthy
-          capid=$(docker inspect -f '{{.Id}}' "$cap")
-          capstate=$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$cap")
-          oldworker=$(docker inspect -f '{{.Id}}' "$worker")
-          oldimage=$(docker inspect -f '{{.Image}}' "$worker")
-          test "$(docker image inspect -f '{{.Id}}' epic-cnt-phase2:staged)" = "$oldimage"
-          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$worker")" = "container:$capid"
-          worker_top() { docker top "$worker" -eo pid,ppid,comm; }
-          has_ffmpeg() { awk '$3=="ffmpeg" {seen=1} END {exit !seen}'; }
-          old_top=$(worker_top)
-          if printf '%s\n' "$old_top" | has_ffmpeg; then echo 'Unexpected active recorder; no change'; exit 1; fi
-          bk=$(mktemp -d /opt/cnt-transport/epic-disk-cutover.XXXXXX)
-          cp -a "$cfg" "$bk/compose.before.yml"
-          cp -a /etc/fstab "$bk/fstab.before"
-          docker exec "$worker" cat /opt/cnt/cnt-rolling-recorder.sh > "$bk/recorder.before"
-          test "$(sha256sum "$bk/recorder.before" | awk '{print $1}')" = fd8747456599c6e7bf43ed6ad235508076809bfa3a1b2b347567d078192b3766
-          python3 - "$bk" "$data" "$script" "$uuid" <<'PY'
-          import pathlib,sys,re
-          bk=pathlib.Path(sys.argv[1]); data,script,uuid=sys.argv[2:]
-          r=(bk/'recorder.before').read_text()
-          anchor='free_kb() { df -Pk "$DIR" | awk \'NR==2 {print $4}\'; }'
-          replacement='''free_kb() {
-            local rolling_dev archive_dev
-            rolling_dev=$(stat -c %d -- "$DIR/rolling") || { echo 0; return; }
-            archive_dev=$(stat -c %d -- "$DIR") || { echo 0; return; }
-            [ "$rolling_dev" != "$archive_dev" ] || { echo 0; return; }
-            df -Pk -- "$DIR/rolling" | awk 'NR==2 && $4 ~ /^[0-9]+$/ {print $4; ok=1} END {if (!ok) print 0}'
-          }'''
-          assert r.count(anchor)==1
-          (bk/'recorder.new').write_text(r.replace(anchor,replacement))
-          c=(bk/'compose.before.yml').read_text()
-          m=re.search(r'(?ms)^  archive_worker:[ \t]*\n(.*?)(?=^(?:  \w[^\n]*:|\w)|\Z)', c)
-          assert m and m[1].count('      - /srv/cnt-archive:/cnt-archive\n')==1
-          line='      - /srv/cnt-archive:/cnt-archive\n'
-          block=m[1].replace(line,line+f'      - type: bind\n        source: {data}/rolling\n        target: /cnt-archive/rolling\n        bind:\n          create_host_path: false\n      - type: bind\n        source: {script}\n        target: /opt/cnt/cnt-rolling-recorder.sh\n        read_only: true\n        bind:\n          create_host_path: false\n')
-          (bk/'compose.new.yml').write_text(c[:m.start(1)]+block+c[m.end(1):])
-          f=(bk/'fstab.before').read_text()
-          assert all(p not in f for p in (data, '/srv/cnt-archive/rolling',uuid))
-          f=f.rstrip('\n')+f'\n\n# EPIC dedicated recorder storage (keeps system and capture paths separate)\nUUID={uuid} {data} ext4 nodev,nosuid,nofail,x-systemd.device-timeout=10s,x-systemd.before=docker.service 0 2\n{data}/rolling /srv/cnt-archive/rolling none bind,nofail,x-systemd.requires-mounts-for={data},x-systemd.before=docker.service 0 0\n'
-          (bk/'fstab.new').write_text(f)
-          PY
-          bash -n "$bk/recorder.new"
-          dc() { docker compose -p epic-cnt-transport -f "$cfg" "$@"; }
-          python3 - "$bk" "$data" "$script" "$cfg" <<'PY'
-          import sys,json,pathlib,subprocess
-          p=pathlib.Path(sys.argv[1])
-          def compose(f):
-              result=subprocess.run(['docker','compose','-p','epic-cnt-transport','--project-directory','/opt/cnt-transport','-f',str(f),'config','--format','json'],capture_output=True,text=True,timeout=20)
-              if result.returncode!=0: raise SystemExit('Compose config validation failed')
-              return json.loads(result.stdout)
-          a=compose(sys.argv[4]); b=compose(p/'compose.new.yml')
-          old=a['services']['archive_worker']['volumes']; new=b['services']['archive_worker']['volumes']
-          diff=[v for v in new if v not in old]
-          assert {(v['source'],v['target'],bool(v.get('read_only'))) for v in diff}=={(sys.argv[2]+'/rolling','/cnt-archive/rolling',False),(sys.argv[3],'/opt/cnt/cnt-rolling-recorder.sh',True)}
-          assert all(v.get('bind',{}).get('create_host_path') is not True for v in diff)
-          assert all(v in new for v in old)
-          b['services']['archive_worker']['volumes']=old
-          assert a==b
-          PY
-          touched_worker=0
-          inst_fstab=0
-          inst_cfg=0
-          mounted_data=0
-          mounted_root=0
-          rollback() {
-           rc=$?
-           if [ "$rc" -ne 0 ]; then
-             trap - EXIT
-             set +e
-             echo 'Cutover did not pass; restoring previous recorder configuration'
-             if [ "$touched_worker" = 1 ]; then dc stop -t 10 archive_worker; fi
-             if [ "$inst_cfg" = 1 ]; then cp -a "$bk/compose.before.yml" "$cfg"; fi
-             if [ "$inst_fstab" = 1 ]; then cp -a "$bk/fstab.before" /etc/fstab; systemctl daemon-reload; fi
-             if [ "$mounted_root" = 1 ]; then umount "$root"; fi
-             if [ "$touched_worker" = 1 ]; then dc up -d --no-deps --no-build --pull never --force-recreate archive_worker; fi
-             if [ "$mounted_data" = 1 ]; then umount "$data"; fi
-             echo "Preserved original and copied media, backup=$bk"
-             exit "$rc"
-           fi
-          }
-          trap rollback EXIT
-          install -d -m 0755 "$data"
-          mount -o nodev,nosuid "UUID=$uuid" "$data"
-          mounted_data=1
-          test "$(findmnt -n -o SOURCE --mountpoint "$data")" = "$dev"
-          test -d "$data/rolling" && test ! -L "$data/rolling"
-          test "$(stat -c %d "$root")" != "$(stat -c %d "$data/rolling")"
-          test "$(stat -c '%u:%g:%a' "$root")" = "$(stat -c '%u:%g:%a' "$data/rolling")"
-          test "$(df -Pk "$data/rolling" | awk 'NR==2 {print $4}')" -ge 10485760
-          fragment=live-20261219-203918--0600.ts
-          if [ -e "$data/rolling/$fragment" ]; then
-            test -f "$data/rolling/$fragment"
-            test ! -L "$data/rolling/$fragment"
-            test "$(stat -c %s "$data/rolling/$fragment")" = 12582912
-            test ! -e "$root/$fragment"
-            install -d -m 0700 "$data/cutover-diagnostics"
-            test ! -e "$data/cutover-diagnostics/$fragment"
-            mv -T "$data/rolling/$fragment" "$data/cutover-diagnostics/$fragment"
-            echo 'Preserved separate partial cutover test clip outside the rolling archive'
-          fi
-          # Stage workflow proved all original files match; confirm size/mtime have not changed since.
-          test -z "$(rsync -aHAXxn --omit-dir-times --numeric-ids --itemize-changes -- "$root/" "$data/rolling/")"
-          test "$(docker inspect -f '{{.Id}}' "$worker")" = "$oldworker"
-          test "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$cap")" = "$capstate"
-          echo "Verified the 164 original files are unchanged"
-          mount --bind "$data/rolling" "$root"
-          mounted_root=1
           test "$(stat -c %d "$root")" = "$(stat -c %d "$data/rolling")"
-          test -s /srv/cnt-archive/state/chrome.log
-          install -m 0755 "$bk/recorder.new" "$script"
-          test "$(findmnt --fstab --tab-file "$bk/fstab.new" -n -o TARGET --mountpoint "$data")" = "$data"
-          test "$(findmnt --fstab --tab-file "$bk/fstab.new" -n -o TARGET --mountpoint "$root")" = "$root"
-          install -m 0644 "$bk/fstab.new" "/etc/.epic-recorder-fstab.$$"
-          mv -Tf "/etc/.epic-recorder-fstab.$$" /etc/fstab
-          inst_fstab=1
-          systemctl daemon-reload
-          install -m "$(stat -c %a "$cfg")" "$bk/compose.new.yml" "$cfg.epic-next.$$"
-          chown --reference="$cfg" "$cfg.epic-next.$$"
-          mv -Tf "$cfg.epic-next.$$" "$cfg"
-          inst_cfg=1
-          touched_worker=1
-          dc up -d --no-deps --no-build --pull never --force-recreate archive_worker
-          test "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$cap")" = "$capstate"
-          test "$(docker inspect -f '{{.Image}}' "$worker")" = "$oldimage"
+          test "$(stat -c %d "$root")" != "$(stat -c %d /srv/cnt-archive/state)"
+          capid=$(docker inspect -f '{{.Id}}' epic-cnt-capture)
+          test "$capid" = 71aaa2639ca308628fd6a31cb50bb660e964d13a2607ddfd03f182676eb15d32
+          test "$(docker inspect -f '{{.State.Health.Status}}' epic-cnt-capture)" = healthy
           test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$worker")" = "container:$capid"
           test "$(docker exec "$worker" stat -c %d /cnt-archive/rolling)" = "$(stat -c %d "$root")"
-          test "$(docker exec "$worker" stat -c %d /cnt-archive/state)" = "$(stat -c %d /srv/cnt-archive/state)"
           docker exec "$worker" bash /opt/cnt/cnt-rolling-recorder.sh --preflight
-          for _ in {1..15}; do
-            if worker_top | has_ffmpeg; then break; fi
-            sleep 2
-          done
-          worker_top | has_ffmpeg
+          docker top "$worker" -eo pid,ppid,comm | awk '$3=="ffmpeg" { seen=1 } END { exit !seen }'
           echo 'Recorder ffmpeg process verified'
-          test "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$cap")" = "$capstate"
-          echo 'Recorder moved; same live capture, same worker image, safe mount checks passed'
-          printf 'capture_identity=%s backup=%s\n' "$capstate" "$bk"
+          docker inspect -f 'capture_id={{.Id}} start={{.State.StartedAt}} health={{.State.Health.Status}}' epic-cnt-capture
+          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
+          df -h "$root" /
+          readarray -t names < <(python3 - <<'PY'
+          import datetime as d,re,os
+          from pathlib import Path
+          root=Path('/srv/cnt-archive/rolling')
+          cut=d.datetime.fromisoformat('2026-12-20T02:41:35+00:00')
+          rows=[]
+          for p in root.glob('live-*.ts'):
+              if not p.is_file() or p.is_symlink(): continue
+              try: start=d.datetime.strptime(p.stem,'live-%Y%m%d-%H%M%S-%z')
+              except ValueError: continue
+              if start>=cut and p.stat().st_size>0: rows.append((start,p.name))
+          for _,name in sorted(rows): print(name)
+          PY
+          )
+          echo "new_segments=${#names[@]}"
+          if [ "${#names[@]}" -gt 0 ]; then
+            latest="${names[${#names[@]}-1]}"
+            stat -c 'newest_segment_bytes=%s modified=%y' "$root/$latest"
+          fi
+          if [ "${#names[@]}" -lt 2 ]; then echo 'pending_first_closed_segment'; exit 0; fi
+          f="${names[${#names[@]}-2]}"
+          test -n "$f"
+          p="$root/$f"
+          open=$(lsof -t -- "$p" 2>/dev/null || true)
+          test -z "$open"
+          before=$(stat -c '%s:%Y' "$p")
+          docker exec "$worker" ffprobe -v error -show_entries stream=codec_type:format=duration -of json "/cnt-archive/rolling/$f" | python3 -c 'import sys,json;x=json.load(sys.stdin); t={s["codec_type"] for s in x["streams"]}; assert {"audio","video"}<=t; assert float(x["format"]["duration"])>=10; print("closed_segment_duration="+x["format"]["duration"]+" audio_and_video=yes")'
+          docker exec "$worker" ffmpeg -v error -xerror -nostdin -ss 5 -i "/cnt-archive/rolling/$f" -t 3 -map 0:v:0 -map 0:a:0 -f null -
+          test "$before" = "$(stat -c '%s:%Y' "$p")"
+          printf 'Closed archive segment verified: %s\n' "$f"
           REMOTE
