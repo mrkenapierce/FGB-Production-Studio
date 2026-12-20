@@ -1,4 +1,4 @@
-name: EPIC recorder copy checkpoint (read only)
+name: EPIC disk copy verification recovery
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Inspect live archive mounts and cutoff timing without host changes
+      - name: Continue the archive verification independently of SSH session
         env:
           DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
         run: |
@@ -22,23 +22,54 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > "$work/key"
           unset DEPLOY_KEY
           host=40.160.144.185
-          ssh-keyscan -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
           test -s "$work/known_hosts"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
             -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
-            'sudo -n timeout 85 nice -n 19 python3 -B -' <<'REMOTE'
-          import subprocess,json
-          def run(*args):
-              p=subprocess.run(args,text=True,capture_output=True,timeout=12)
-              print(json.dumps({'cmd':args,'rc':p.returncode,'out':p.stdout[:4000]}),flush=True)
-          run('hostname')
-          run('lsblk','-b','-o','NAME,PATH,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS,SERIAL')
-          run('ps','-C','rsync','-o','pid,ppid,etime,comm')
-          run('findmnt','-T','/srv/cnt-archive/rolling','-no','SOURCE,TARGET,FSTYPE')
-          run('findmnt','--mountpoint','/srv/epic-recorder-new-disk-staging','-no','SOURCE,TARGET,FSTYPE')
-          run('df','-B1','/srv/epic-recorder-new-disk-staging')
-          run('ls','-ld','/srv/epic-recorder-new-disk-staging/rolling')
-          run('docker','inspect','-f','{{.Id}} {{.State.StartedAt}} {{.State.Health.Status}}','epic-cnt-capture')
-          run('uptime','-s')
-          run('flock','-n','/run/lock/epic-recorder-disk-migration.lock','true')
+            'sudo -n timeout 85 bash -s' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          umask 077
+          file=$(mktemp /opt/cnt-transport/epic-stage-resume.XXXXXX)
+          cat > "$file" <<'STAGE_SCRIPT'
+          set -euo pipefail
+          umask 077
+          test "$(hostname -s)" = vps-a13eee97
+          exec 9>/run/lock/epic-recorder-disk-migration.lock
+          flock -w 1100 9
+          root=/srv/cnt-archive/rolling
+          stage=/srv/epic-recorder-new-disk-staging
+          serial=50c31ee0-61a7-488a-be0e-3def2bb24a2d
+          dev=$(readlink -e "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_$serial")
+          uuid=6245a150-a11f-49af-b492-1091476c84db
+          test "$(findmnt -n -o SOURCE -T "$root")" = /dev/sda1
+          test "$(lsblk -dn -o SERIAL "$dev" | xargs)" = "$serial"
+          test "$(blockdev --getsize64 "$dev")" = 107374182400
+          test "$(blkid -s UUID -o value "$dev")" = "$uuid"
+          test "$(blkid -s TYPE -o value "$dev")" = ext4
+          test "$(blkid -s LABEL -o value "$dev")" = epic-recorder
+          test -d "$stage" && test ! -L "$stage"
+          if ! mountpoint -q "$stage"; then
+            test -z "$(lsblk -nr -o MOUNTPOINT "$dev" | tr -d '[:space:]')"
+            mount -o nodev,nosuid "UUID=$uuid" "$stage"
+          fi
+          test "$(findmnt -n -o SOURCE --mountpoint "$stage")" = "$dev"
+          trap 'sync -f "$stage" && umount "$stage"' EXIT
+          dest="$stage/rolling"
+          test ! -L "$dest"
+          mkdir -p "$dest"
+          capture=$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' epic-cnt-capture)
+          echo 'Resuming copy to the exact new disk; originals untouched'
+          ionice -c 2 -n 7 nice -n 15 rsync -aHAXx --numeric-ids --stats -- "$root/" "$dest/" | tail -8
+          echo 'Copy finished; comparing archive checksums'
+          verify=$(ionice -c 2 -n 7 nice -n 15 rsync -aHAXxnc --numeric-ids --itemize-changes -- "$root/" "$dest/")
+          test -z "$verify" || { echo 'Files changed during copy; no cutover performed'; exit 1; }
+          test "$(stat -c '%u:%g:%a' "$root")" = "$(stat -c '%u:%g:%a' "$dest")"
+          test "$capture" = "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' epic-cnt-capture)"
+          printf 'staged_uuid=%s files=%s available_bytes=%s capture_unchanged=yes\n' "$uuid" "$(find "$dest" -xdev -type f | wc -l)" "$(df -B1 --output=avail "$stage" | tail -1 | tr -d ' ')"
+          STAGE_SCRIPT
+          bash -n "$file"
+          systemd-run --unit=epic-recorder-copy-verify-20261220 --property=Type=exec --property=RuntimeMaxSec=45min /bin/bash "$file"
+          systemctl show epic-recorder-copy-verify-20261220.service -p ActiveState -p SubState
           REMOTE
