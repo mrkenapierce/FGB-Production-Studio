@@ -96,5 +96,24 @@ jobs:
               if d['ok']: rows(d['lines'],unit,docker_ts)
           k=run(['journalctl','-k','--since',LO,'--until',HI,'-n','350','--no-pager','--utc','-o','short-iso'])
           if k['ok']: rows(k['lines'],'kernel',docker_ts)
+          # Identify the watchdog result, not its systemd unit label.
+          for unit in ('cnt-trivia-watchdog.service','epic-air-observer.service'):
+              d=run(['journalctl','-u',unit,'--since','2026-12-21T20:36:45+00:00','--until','2026-12-21T20:39:25+00:00','-n','80','--no-pager','--utc','-o','json'])
+              for line in d['lines']:
+                  try: entry=json.loads(line); tm=dt.datetime.fromtimestamp(int(entry['__REALTIME_TIMESTAMP'])/1e6,dt.timezone.utc).isoformat(timespec='seconds')
+                  except (ValueError, KeyError): continue
+                  m=str(entry.get('MESSAGE',''))
+                  tags=[]
+                  for tag,pat in {'normal_check':r'^(Starting|Finished|Succeeded)|deactivated successfully|\b(ok|healthy)\b','restart_or_reload_action':r'(?i)\b(reloading|restarting|reload requested|restart requested|triggering reload|triggered restart|docker restart|recreating|recovering)\b','nonfatal':r'(?i)\b(skip|cooldown|threshold|grace|defer)\b','positive_error':r'(?i)\b(failed|unhealthy|timeout|stalled|buffering|offline|crash|SIGTRAP|interrupted)\b','deploy':r'(?i)\b(deploy|bundle|version changed)\b'}.items():
+                      if re.search(pat,m): tags.append(tag)
+                  if tags: print(json.dumps({'unit':unit,'utc':tm,'flags':tags}))
+          for name in ('watchdog/status.json','watchdog/state.json'):
+              for root in (Path('/srv/cnt-archive/state'),Path('/opt/cnt-transport'),Path('/opt/cnt-transport/state')):
+                  p=root/name
+                  if p.is_file() and not p.is_symlink() and p.stat().st_size<40000:
+                      try: j=json.loads(p.read_text())
+                      except ValueError: continue
+                      keys=('consecutive_failures','restarts_last_hour','restarts_total','total_restarts','origin_outage','fails','outage')
+                      print(json.dumps({'watchdog_summary':{k:j[k] for k in keys if k in j}}))
           PY
           REMOTE
