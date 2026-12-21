@@ -1,0 +1,100 @@
+name: Read-only EPIC capture reload investigation
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-dec21-reload-cause-audit.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Inspect reload indicators around the verified navigation time
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 85 bash -s' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          python3 -B - <<'PY'
+          import datetime as dt,json,re,subprocess
+          from collections import Counter
+          from pathlib import Path
+          LO='2026-12-21T20:32:00+00:00'
+          HI='2026-12-21T20:43:00+00:00'
+          events={
+          'deploy-receipt':r'cnt-last-deploy-reload|deploy.{0,26}(reload|refresh)|reload.{0,26}(deploy|bundle)|bundle.{0,21}(change|mismatch)',
+          'nav':r'Page\.reload|pagehide|beforeunload|navigation|reloading|refreshing|reload',
+          'crash':r'Aw, Snap|SIGTRAP|oom.kill|out of memory|segfault|renderer.{0,16}(crash|exit|hung|unresponsive)|targetcrashed',
+          'watchdog':r'watchdog|healer|reconcile|restart',
+          'encoder':r'ffmpeg|broken pipe|connection reset|input/output error',
+          'oom-or-ipc':r'oom-kill|out of memory|ipc.*error|gpu process.*exit',
+          'playback-failure':r'playback.{0,20}(error|fail)|mediaerror|EPIC_AIR.{0,60}interrupted|audio.{0,25}(fail|stuck|error)',
+          'request-failure':r'net::ERR|HTTP error|Failed to load resource|ERR_CONNECTION'
+          }
+          def run(args):
+              try:
+                  p=subprocess.run(args,capture_output=True,text=True,timeout=6)
+                  return {"ok":p.returncode==0,"lines":(p.stdout+'\n'+p.stderr).splitlines()}
+              except Exception as e: return {"ok":False,"lines":[]}
+          def rows(lines,source,tspattern):
+              out=[]
+              for line in lines:
+                  ts=tspattern(line)
+                  if not ts: continue
+                  tags=[k for k,v in events.items() if re.search(v,line,re.I)]
+                  if tags: out.append([ts,tags])
+              print(json.dumps({"source":source,"total_lines":len(lines),"matched":len(out),"observations":out[-35:]}))
+          def docker_ts(line):
+              m=re.match(r'2026-12-21T(\d\d:\d\d:\d\d)',line)
+              return m[1] if m else None
+          def chromium_ts(line):
+              m=re.search(r'1221/(\d\d)(\d\d)(\d\d)',line)
+              if not m: return None
+              t=':'.join(m.groups())
+              return t if '20:32:00'<=t<='20:43:00' else None
+          for c in ('epic-cnt-capture','epic-cnt-air-observer','epic-cnt-archive-worker'):
+              state=run(['docker','inspect','--format','{{.State.StartedAt}} {{.RestartCount}} {{.State.OOMKilled}}',c])
+              if state["ok"]: print(json.dumps({"container":c,"state":state["lines"][0]}))
+              data=run(['docker','logs','--timestamps','--since',LO,'--until',HI,'--tail','1200',c])
+              if data["ok"]: rows(data["lines"],c,docker_ts)
+          p=Path('/srv/cnt-archive/state/chrome.log')
+          if p.is_file() and not p.is_symlink():
+              with p.open('rb') as f:
+                  f.seek(max(0,p.stat().st_size-8_000_000))
+                  logs=f.read(8_000_000).decode(errors='replace').splitlines()
+              rows([l for l in logs if chromium_ts(l)],"chrome.log",chromium_ts)
+              span=[]
+              for l in logs:
+                  t=chromium_ts(l)
+                  if t and "EPIC_AIR_BOUNDARY " in l:
+                      raw=l.split("EPIC_AIR_BOUNDARY ",1)[1].replace(r'\"','"')
+                      m=re.search(r'"event"\s*:\s*"(start|end|tick|interrupted)"',raw)
+                      if m: span.append([t,m[1]])
+              print(json.dumps({"boundary_counts":dict(Counter(e for t,e in span)),"last_before_reload":[x for x in span if x[0]<='20:37:45'][-5:],"first_after_reload":[x for x in span if x[0]>'20:37:45'][:6]}))
+          known=run(['systemctl','list-units','--all','--type=service','--no-legend','--plain'])
+          for line in known['lines']:
+              cols=line.split()
+              if not cols: continue
+              unit=cols[0]
+              if not re.fullmatch(r'[A-Za-z0-9_.@-]+\.service',unit) or not re.search(r'(cnt|epic).*(watchdog|heal|reload|reconcile|monitor|deploy|observer|sync)',unit,re.I): continue
+              d=run(['journalctl','-u',unit,'--since',LO,'--until',HI,'-n','250','--no-pager','--utc','-o','short-iso'])
+              if d['ok']: rows(d['lines'],unit,docker_ts)
+          k=run(['journalctl','-k','--since',LO,'--until',HI,'-n','350','--no-pager','--utc','-o','short-iso'])
+          if k['ok']: rows(k['lines'],'kernel',docker_ts)
+          PY
+          REMOTE
