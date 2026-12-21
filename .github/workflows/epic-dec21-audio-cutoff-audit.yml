@@ -1,0 +1,76 @@
+name: Read-only EPIC track continuity check
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-dec21-audio-cutoff-audit.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read Dec 21 audio events near the reported cutoff
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 \
+            -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" \
+            'sudo -n timeout 85 bash -s' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          python3 -B - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import datetime, json, re
+          now=datetime.datetime.now(datetime.timezone.utc)
+          def iso(hms):
+              return f"2026-12-21T{hms[:2]}:{hms[2:4]}:{hms[4:6]}Z"
+          p=Path('/srv/cnt-archive/state/chrome.log')
+          events=[]
+          counts=Counter()
+          latest={}
+          if p.is_file() and not p.is_symlink():
+              st=p.stat()
+              print(json.dumps({"chrome_log_age_sec":round(now.timestamp()-st.st_mtime),"size":st.st_size}))
+              with p.open('rb') as f:
+                  f.seek(max(0,st.st_size-8_000_000))
+                  for line in f.read(8_000_000).decode(errors="replace").splitlines():
+                      tm=re.search(r'1221/(\d{6})',line)
+                      if not tm or tm[1]<'203000': continue
+                      if 'EPIC_AIR_BOUNDARY ' not in line: continue
+                      raw=line.split('EPIC_AIR_BOUNDARY ',1)[1].replace(r'\"','"')
+                      m=re.search(r'"event"\s*:\s*"(start|tick|interrupted|end)"',raw)
+                      if not m: continue
+                      event=m[1]
+                      counts[event]+=1
+                      safe={"time":iso(tm[1]),"event":event}
+                      for key in ("playId","play_id","trackId","track_id","position","positionSeconds","currentTime","duration","durationSeconds"):
+                          val=re.search(r'"'+key+r'"\s*:\s*(?:("[A-Za-z0-9-]{8,80}")|([0-9]+(?:\.[0-9]+)?))',raw)
+                          if val:
+                              value=val[1][-13:-1] if val[1] else float(val[2])
+                              safe[key]=value
+                      if event != 'tick': events.append(safe)
+                      else: latest[str(safe.get('playId',safe.get('play_id','latest')))]=safe
+              print(json.dumps({"counts":dict(counts),"boundaries":events[-35:],"latest_ticks":list(latest.values())[-12:]}))
+          else:
+              print(json.dumps({"chrome_log_missing":True}))
+          for name in ("watchdog/status.json","watchdog/state.json"):
+              p=Path('/srv/cnt-archive/state')/name
+              if p.is_file() and not p.is_symlink() and p.stat().st_size<40000:
+                  j=json.loads(p.read_text())
+                  print(json.dumps({'watchdog':{k:j[k] for k in ('consecutive_failures','restarts_last_hour','restarts_total','origin_outage') if k in j}}))
+          
+          PY
+          REMOTE
