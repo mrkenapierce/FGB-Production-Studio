@@ -5,9 +5,29 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 21 Dec 2026 02:39:05 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 09:38:51 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>What the Bills’ win over the Bears means for the NFL playoff picture</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: What the Bills’ win over the Bears means for the NFL playoff picture</description>
+      <link>https://sports.yahoo.com/nfl/articles/bills-win-over-bears-means-050416622.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d4e59e801c855d0511f9</guid>
+      <pubDate>Mon, 21 Dec 2026 04:36:49 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Where do the Bears stand in the NFC North after a huge Sunday?</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Where do the Bears stand in the NFC North after a huge Sunday?</description>
+      <link>https://sports.yahoo.com/nfl/articles/where-bears-stand-nfc-north-042949654.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bf7025c9a0c7c88f34cf</guid>
+      <pubDate>Mon, 21 Dec 2026 04:29:49 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
 
     <item>
       <title>Week 15 overreactions: Aaron Rodgers was right? Bears, Bengals aren&apos;t Super Bowl caliber team?</title>
@@ -50,41 +70,21 @@
     </item>
 
     <item>
-      <title>Through sickness and lost teeth, Packers grind out win over Dolphins. Now comes real test vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: Through sickness and lost teeth, Packers grind out win over Dolphins. Now comes real test vs. Bears</description>
-      <link>https://www.nytimes.com/athletic/7879239/2026/12/20/packers-dolphins-win-bears-christmas-test/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1320c801fcece1f1a867</guid>
-      <pubDate>Sun, 20 Dec 2026 17:23:00 GMT</pubDate>
+      <title>Lions defense delivers a 27-24 victory over the Vikings to force a tie for first with the Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: Lions defense delivers a 27-24 victory over the Vikings to force a tie for first with the Bears</description>
+      <link>https://www.espn.com/racing/nascar/story/_/id/playoff-format-explained</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6c32eee77a4c209d36ba</guid>
+      <pubDate>Sun, 20 Dec 2026 20:40:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
 
     <item>
-      <title>Bears vs. Packers odds: Opening lines for Week 16 matchup</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Packers odds: Opening lines for Week 16 matchup</description>
-      <link>https://sports.yahoo.com/betting/articles/bears-vs-packers-odds-opening-001336553.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6b348b1a6139d8b49f1d</guid>
-      <pubDate>Sun, 20 Dec 2026 16:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Bills’ Ty Johnson Makes $125,000 After Win Over Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bills’ Ty Johnson Makes $125,000 After Win Over Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/bills-ty-johnson-makes-125-005003509.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-209ddd9b87533bbc7001</guid>
-      <pubDate>Sun, 20 Dec 2026 16:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Why the Bears Still Have No Regrets Since Trading DJ Moore</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Why the Bears Still Have No Regrets Since Trading DJ Moore</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-trade-dj-moore-nfl-week-15-regrets-bills</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-8af8870bedcb96734dc1</guid>
-      <pubDate>Sun, 20 Dec 2026 16:00:00 GMT</pubDate>
+      <title>NFC North Standings: Where Bears Sit Entering Week 16 After Lions-Vikings Result</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: NFC North Standings: Where Bears Sit Entering Week 16 After Lions-Vikings Result</description>
+      <link>https://www.si.com/nfl/bears/onsi/nfc-north-standings-where-bears-sit-week-16-lions-vikings-result</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-932e9ffe3b03e7a22a61</guid>
+      <pubDate>Sun, 20 Dec 2026 20:16:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
