@@ -5,28 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 21 Dec 2026 19:25:56 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 01:41:23 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Report: Bears DB Kyler Gordon is not expected to play on Christmas</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Report: Bears DB Kyler Gordon is not expected to play on Christmas</description>
-      <link>https://sports.yahoo.com/nfl/articles/report-bears-db-kyler-gordon-171903526.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-ec4b66bfc889335ff2a8</guid>
-      <pubDate>Mon, 21 Dec 2026 17:19:03 GMT</pubDate>
+      <title>Roster Move: Bears sign C.J. Gardner-Johnson to practice squad</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Roster Move: Bears sign C.J. Gardner-Johnson to practice squad</description>
+      <link>https://www.chicagobears.com/news/roster-move-bears-sign-c-j-gardner-johnson-to-practice-squad</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-b03726acad7242377f17</guid>
+      <pubDate>Mon, 21 Dec 2026 21:05:19 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Chicago Bears name Chicago HOPES for Kids 2026 Community All-Pros grant recipient</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears name Chicago HOPES for Kids 2026 Community All-Pros grant recipient</description>
+      <link>https://www.chicagobears.com/news/chicago-bears-name-chicago-hopes-for-kids-2026-community-all-pros-grant-recipient</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-b81b80a0445de972f3fa</guid>
+      <pubDate>Mon, 21 Dec 2026 20:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Bears TE Colston Loveland could be back for Christmas vs. Packers</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears TE Colston Loveland could be back for Christmas vs. Packers</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-te-colston-loveland-could-002853120.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-315b0b3ba247439fa582</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Bears’ top slot corner likely to miss Week 16 game vs. Packers</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears’ top slot corner likely to miss Week 16 game vs. Packers</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-top-slot-corner-likely-171000097.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1a39ab1c0f4e99b461a0</guid>
-      <pubDate>Mon, 21 Dec 2026 17:10:00 GMT</pubDate>
+      <title>Micah Parsons offers blunt response on Caleb Williams ahead of Packers-Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Micah Parsons offers blunt response on Caleb Williams ahead of Packers-Bears</description>
+      <link>https://sports.yahoo.com/nfl/articles/micah-parsons-offers-blunt-response-001059297.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-e955f348f9440179d3ab</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Garrett Bradbury Draws Heat but Ben Johnson Hasn&apos;t Soured on Bears Center</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Garrett Bradbury Draws Heat but Ben Johnson Hasn&apos;t Soured on Bears Center</description>
+      <link>https://www.si.com/nfl/bears/onsi/garrett-bradbury-draws-heat-but-ben-johnson-hasn-t-soured-on-bears-center</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-986736ac1c4543cf484d</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
@@ -37,56 +67,6 @@
       <pubDate>Mon, 21 Dec 2026 10:30:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Ben Johnson Seeing Signs of Solutions to Nagging Bears Problems</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Ben Johnson Seeing Signs of Solutions to Nagging Bears Problems</description>
-      <link>https://www.si.com/nfl/bears/onsi/ben-johnson-seeing-signs-of-solutions-to-nagging-bears-problems</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f97a1a7e419a82a4a872</guid>
-      <pubDate>Mon, 21 Dec 2026 09:36:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>&apos;GMFB&apos; reacts to Bills clinching AFC East title in Week 15 win vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: &apos;GMFB&apos; reacts to Bills clinching AFC East title in Week 15 win vs. Bears</description>
-      <link>https://www.nfl.com/videos/gmfb-reacts-to-bills-clinching-afc-east-title-in-week-15-win-vs-bears</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d39ec2dcd2df466e73e7</guid>
-      <pubDate>Mon, 21 Dec 2026 06:34:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Week 15 overreactions: Aaron Rodgers was right? Bears, Bengals aren&apos;t Super Bowl caliber team?</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Week 15 overreactions: Aaron Rodgers was right? Bears, Bengals aren&apos;t Super Bowl caliber team?</description>
-      <link>https://www.cbssports.com/nfl/news/nfl-week-15-overreactions-nfc-east-commanders-giants-bengals-bears/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1813b9622258d57c4bc7</guid>
-      <pubDate>Mon, 21 Dec 2026 02:10:46 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>5 things that stood out to Bears coach Ben Johnson in Week 15 loss</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: 5 things that stood out to Bears coach Ben Johnson in Week 15 loss</description>
-      <link>https://www.chicagobears.com/news/5-things-that-stood-out-to-bears-coach-ben-johnson-in-week-15-loss-2026</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6ded58016866f73462cd</guid>
-      <pubDate>Sun, 20 Dec 2026 23:24:21 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Chicago Bears up-to-date playoff scenarios</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears up-to-date playoff scenarios</description>
-      <link>https://www.chicagobears.com/news/chicago-bears-playoff-scenarios-standings-2026-wild-card-nfc-north-division</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-39a0398581efa8e67093</guid>
-      <pubDate>Sun, 20 Dec 2026 21:26:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
   </channel>
 </rss>
