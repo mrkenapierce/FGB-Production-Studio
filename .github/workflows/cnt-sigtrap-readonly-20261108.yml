@@ -39,7 +39,7 @@ jobs:
             fi
           done
           echo 'ERROR=SSH_AUTH_FAILED'; exit 1
-      - name: Determine exact validation failure, read-only
+      - name: Read assembly implementation and reproduce validation in memory
         shell: bash
         run: |
           set -euo pipefail
@@ -47,22 +47,14 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/ovh_known_hosts" -i "$HOME/.ssh/ovh_key" "$u@$OVH_HOST" 'sudo -n bash -s' <<'REMOTE'
           set -euo pipefail
           python3 -B - <<'PY'
-          import ast, importlib.util, pathlib, json
           from pathlib import Path
+          import ast
           base=Path('/opt/epic-power-hour')
-          daily=(base/'daily.py').read_text()
-          lines=daily.splitlines()
-          for i,l in enumerate(lines):
-              if 'assembly failed' in l.lower() or 'assemble_' in l or 'raise RuntimeError' in l:
-                  for j in range(max(0,i-3),min(len(lines),i+4)):
-                      x=lines[j]
-                      if not any(x.lower().find(w)>=0 for w in ['token','secret','password','authorization','https://','api_key']): print(f'{j+1}: {x}')
-          spec=importlib.util.spec_from_file_location('epic_noon_probe',base/'epic-power-hour-recorder.py')
-          rec=importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(rec)
-          for p in sorted(Path('/srv/epic-power-hour/archive-hold/2026-12-23').glob('*.ts')):
-              pr=rec.probe_media(p)
-              print('PROBE',p.name,json.dumps({k:v for k,v in pr.items() if k in ['durationSeconds','audioVerified','videoVerified','timelineGapCount','audioCodec','videoCodec','startTime','endTime','timelineGapSeconds','videoDurationSeconds','audioDurationSeconds','duration','ok','reason'] and isinstance(v,(str,int,float,bool,type(None)))}))
+          for file in [base/'daily.py',base/'noon_assemble.py']:
+              print('FILE',file.name)
+              for i,line in enumerate(file.read_text().splitlines(),1):
+                  if file.name=='daily.py' and i>43: break
+                  if any(w in line.lower() for w in ['token','secret','password','authorization','https://','api_key','bearer']): continue
+                  print(f'{i}: {line}')
           PY
-          echo DONE
           REMOTE
