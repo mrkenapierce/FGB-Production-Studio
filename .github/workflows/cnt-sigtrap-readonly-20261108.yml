@@ -1,15 +1,10 @@
-name: CNT SIGTRAP evidence collection (read-only)
+name: EPIC noon replay December 23 read only
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [epic/noon-dec19-readonly]
     paths: [.github/workflows/cnt-sigtrap-readonly-20261108.yml]
 permissions:
   contents: read
-  issues: write
-concurrency:
-  group: cnt-sigtrap-audit-readonly
-  cancel-in-progress: false
 jobs:
   inspect:
     runs-on: ubuntu-24.04
@@ -44,349 +39,33 @@ jobs:
             fi
           done
           echo 'ERROR=SSH_AUTH_FAILED'; exit 1
-      - name: Inspect CNT image and crash evidence without changes
+      - name: Read only noon failure and storage
         shell: bash
         run: |
           set -euo pipefail
           u=$(cat /tmp/cnt_audit_user)
-          opts=(-o UserKnownHostsFile="$HOME/.ssh/ovh_known_hosts"
-                -o StrictHostKeyChecking=yes -o BatchMode=yes
-                -o PasswordAuthentication=no -o ConnectTimeout=8
-                -i "$HOME/.ssh/ovh_key")
-          ssh "${opts[@]}" "$u@$OVH_HOST" 'bash -s' <<'REMOTE' | tee /tmp/cnt_sigtrap_evidence.txt
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/ovh_known_hosts" -i "$HOME/.ssh/ovh_key" "$u@$OVH_HOST" 'sudo -n bash -s' <<'REMOTE'
           set -euo pipefail
-          if [ "$(id -u)" -eq 0 ]; then D=(docker);
-          elif sudo -n docker info >/dev/null 2>&1; then D=(sudo -n docker);
-          else echo 'ERROR=DOCKER_PERMISSION_DENIED'; exit 1; fi
-          echo "UTC_CHECK=$(date -u +%FT%TZ)"
-          for name in epic-cnt-capture epic-cnt-archive-worker; do
-            "${D[@]}" inspect --format 'CONTAINER={{.Name}} IMAGE={{.Image}} STARTED={{.State.StartedAt}} STATE={{.State.Status}} OOM_KILLED={{.State.OOMKilled}} RESTARTS={{.RestartCount}}' "$name" || true
+          date -u
+          df -m /srv/epic-power-hour /srv/cnt-archive/rolling /tmp
+          findmnt -T /srv/cnt-archive/rolling -n -o SOURCE,TARGET
+          systemctl show epic-power-hour.service -p Result -p ExecMainStatus -p ActiveState
+          systemctl show epic-noon-preserve.timer -p ActiveState
+          for d in /srv/epic-power-hour/archive-hold/2026-12-23 /srv/epic-power-hour/recordings /srv/epic-power-hour/state; do
+            echo "DIR=$d"
+            find "$d" -maxdepth 1 -type f -printf '%f %s bytes\n' 2>/dev/null | grep -E '20261223|2026-12-23' | head -30 || true
           done
-          "${D[@]}" exec epic-cnt-capture sh -c 'chromium --version 2>/dev/null || true'
-          "${D[@]}" exec -i epic-cnt-capture python3 - <<'PY'
-          import collections, datetime, json, re
-          from pathlib import Path
-          root=Path("/cnt-state/watchdog")
-          print("WATCHDOG_DIR_EXISTS="+str(root.is_dir()))
-          status=root/"status.json"
-          if status.exists():
+          python3 - <<'PY'
+          import subprocess,re, pathlib
+          log=subprocess.run(['journalctl','-u','epic-power-hour.service','--since','2026-12-23 18:50:00 UTC','--no-pager','-o','cat'],capture_output=True,text=True).stdout
+          for line in log.splitlines()[-150:]:
+              if re.search(r'(?i)(archive assembly failed|invalid archive segment|no space left|I/O error|non.monoton|time.?out|short assembled|duration|invalid data|cannot allocate memory|error writing|permission denied)',line) and not re.search(r'(?i)(https?://|rtmp|token|secret|auth|password|api.?key|bearer)',line):
+                  print(line[:240])
+          for p in sorted(pathlib.Path('/srv/epic-power-hour/archive-hold/2026-12-23').glob('*.ts')):
               try:
-                  s=json.loads(status.read_text())
-                  for k in ("last_probe","last_ok","action","reason","why","restarts_last_hour","restarts_total","last_restart","alert","origin_outage","consecutive_failures"):
-                      print("WATCHDOG_"+k.upper()+"="+str(s.get(k,"missing"))[:120])
-              except Exception as e: print("WATCHDOG_STATUS_ERROR="+type(e).__name__)
-          else: print("WATCHDOG_STATUS_MISSING=true")
-          evt=root/"events.jsonl"
-          try:
-              lines=evt.read_text(errors="replace").splitlines()[-4000:]
-          except OSError:
-              lines=[]; print("WATCHDOG_EVENTS_MISSING=true")
-          incident_start=datetime.datetime.fromisoformat("2026-11-08T23:50:00+00:00")
-          incident_end=datetime.datetime.fromisoformat("2026-11-09T00:15:00+00:00")
-          reasons=collections.Counter()
-          crash_types=collections.Counter()
-          matches=0
-          for line in lines:
-              try:
-                  e=json.loads(line)
-                  at=e.get("at","")
-                  ts=datetime.datetime.fromisoformat(at.replace("Z","+00:00"))
-              except (ValueError,TypeError,AttributeError): continue
-              reason=str(e.get("reason",""))
-              if reason: reasons[reason]+=1
-              if not incident_start <= ts <= incident_end: continue
-              matches+=1
-              evidence=e.get("evidence") or {}
-              for crash in evidence.get("crash_lines",[]):
-                  low=str(crash).lower()
-                  for cat in ("sigtrap","sigsegv","check failed","fatal","gpu process","out of memory","renderer","shared memory"):
-                      if cat in low: crash_types[cat]+=1
-              memevents=evidence.get("cgroup_memory_events") or {}
-              safe={k:e.get(k) for k in ("at","event","action","reason","why") if e.get(k) is not None}
-              for k in ("oom","oom_kill","oom_group_kill"):
-                  if k in memevents: safe[k]=memevents[k]
-              for k in ("cgroup_memory_mb","chromium_rss_mb","tmp_free_mb","shm_free_mb","minidumps"):
-                  if k in evidence: safe[k]=evidence[k]
-              print("INCIDENT_EVENT="+json.dumps(safe,separators=(",",":"))[:650])
-          print("INCIDENT_EVENT_COUNT="+str(matches))
-          print("LAST_4000_EVENT_REASONS="+json.dumps(reasons.most_common(10)))
-          print("INCIDENT_CRASH_SIGNATURE_COUNTS="+json.dumps(crash_types))
-          # Extract only sanitized, deduplicated failure signatures, not raw browser logs.
-          excerpts={}
-          shm_free=[]
-          for entry in lines:
-              try:
-                  event=json.loads(entry)
-                  ts=datetime.datetime.fromisoformat(event.get("at","").replace("Z","+00:00"))
-              except (ValueError,TypeError,AttributeError): continue
-              if not incident_start <= ts <= incident_end: continue
-              evd=event.get("evidence") or {}
-              if evd.get("dev_shm_free_mb") is not None: shm_free.append(int(evd["dev_shm_free_mb"]))
-              for raw in evd.get("crash_lines",[]):
-                  s=str(raw)
-                  if not re.search(r"SIGTRAP|FATAL|CHECK failed|shared memory|renderer|GPU process|crash",s,re.I): continue
-                  s=re.sub(r"(?:https?|rtmps?|wss?)://[^\\s]+","[url]",s,flags=re.I)
-                  s=re.sub(r"\\b(?:token|key|secret|password|authorization)\\s*[:=]\\s*[^\\s;]+","[redacted]",s,flags=re.I)
-                  s=re.sub(r"0x[0-9a-fA-F]{5,}","0x[addr]",s)
-                  s=re.sub(r"(?<![A-Za-z0-9])[A-Za-z0-9+/]{48,}={0,2}(?![A-Za-z0-9])","[opaque]",s)
-                  s=s[:220]
-                  excerpts[s]=excerpts.get(s,0)+1
-          print("INCIDENT_DEV_SHM_FREE_MB_MIN="+str(min(shm_free) if shm_free else "unavailable"))
-          print("INCIDENT_SANITIZED_CRASH_EXCERPTS="+json.dumps(sorted(excerpts.items(),key=lambda x:-x[1])[:10]))
-          log=root/"chromium.log"
-          print("CHROME_LOG_PRESENT="+str(log.exists()))
-          if log.exists():
-              try:
-                  t=log.read_text(errors="replace")[-200000:]
-                  pats=["SIGTRAP","SIGSEGV","Check failed","FATAL","OOM","Out of memory","GPU process","Renderer process"]
-                  print("RECENT_CHROME_SIGNATURE_COUNTS="+json.dumps({p:len(re.findall(re.escape(p),t,re.I)) for p in pats}))
-              except OSError: print("CHROME_LOG_READABLE=false")
-          try:
-              for f in ("memory.current","memory.max","memory.events","cpu.stat"):
-                  p=Path("/sys/fs/cgroup")/f
-                  if p.exists():
-                      vals=p.read_text().strip().splitlines()
-                      print("CGROUP_"+f.replace(".","_").upper()+"="+(";".join(vals[:10]))[:350])
-          except OSError: print("CGROUP_UNAVAILABLE=true")
+                  a=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type','-of','compact=p=0:nk=1',str(p)],capture_output=True,text=True,timeout=15)
+                  print(p.name,'bytes',p.stat().st_size,'rc',a.returncode,'probe',a.stdout.strip().replace('\n',';')[:150])
+              except Exception as e: print(p.name,type(e).__name__)
           PY
-          echo 'FD_AUDIT_BEGIN'
-          "${D[@]}" exec -i epic-cnt-capture python3 - <<'PYFD'
-          import os,json,re,time,collections
-          from pathlib import Path
-          def scan():
-              rows=[]
-              for name in os.listdir('/proc'):
-                  if not name.isdigit(): continue
-                  p=Path('/proc')/name
-                  try:
-                      comm=(p/'comm').read_text().strip()
-                      if not any(x in comm.lower() for x in ('chrom','chrome','ffmpeg','xvfb','pulse','python')): continue
-                      fd=list((p/'fd').iterdir())
-                      limits=(p/'limits').read_text()
-                      m=re.search(r'^Max open files\s+(\d+)\s+(\d+)',limits,re.M)
-                      soft=int(m.group(1)) if m else None
-                      hard=int(m.group(2)) if m else None
-                      role='browser'
-                      try:
-                          av=(p/'cmdline').read_bytes().split(bytes([0]))
-                          typ=next((v.split(b'=',1)[1].decode('ascii','ignore') for v in av if v.startswith(b'--type=')),'')
-                          if typ: role=typ[:28]
-                      except OSError: pass
-                      kinds=collections.Counter()
-                      memnames=collections.Counter()
-                      for x in fd:
-                          try:
-                              v=os.readlink(x)
-                              if v.startswith('socket:'): kind='socket'
-                              elif v.startswith('pipe:'): kind='pipe'
-                              elif v.startswith('anon_inode:'): kind='anon_inode'
-                              elif 'memfd:' in v:
-                                  kind='memfd'
-                                  label=v.split('memfd:',1)[1].split(' (',1)[0].strip()[:50]
-                                  label=re.sub(r'[A-Za-z0-9]{8,}'+'
-                              else: kind='other'
-                              kinds[kind]+=1
-                          except OSError: pass
-                      rows.append({'pid':int(name),'process':comm[:28],'role':role,'fds':len(fd),'soft_limit':soft,'hard_limit':hard,'kinds':dict(kinds),'memfd_labels':memnames.most_common(4)})
-                  except (OSError,ValueError): pass
-              return sorted(rows,key=lambda x:-x['fds'])
-          for sample in range(3):
-              rows=scan()
-              print('FD_SAMPLE_'+str(sample+1)+'_UTC='+time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
-              print('FD_PROCESS_COUNT='+str(len(rows)))
-              print('FD_TOP_PROCESSES='+json.dumps(rows[:12],separators=(',',':')))
-              print('FD_CHROMIUM_SUM='+str(sum(r['fds'] for r in rows if 'chrom' in r['process'].lower())))
-              if sample<2: time.sleep(10)
-          print('FD_PROBE_TIMING_BEGIN')
-          for j in range(16):
-              rows=scan()
-              r=next((x for x in rows if x['process']=='chromium' and x['role']=='renderer'),None)
-              try: age=round(time.time()-Path('/cnt-state/watchdog/status.json').stat().st_mtime,1)
-              except OSError: age=-1
-              if r: print('FD_TIMING='+json.dumps({'second':j,'pid':r['pid'],'fds':r['fds'],'memfds':r['kinds'].get('memfd',0),'probe_age_seconds':age},separators=(',',':')))
-              time.sleep(1)
-          print('FD_PROBE_TIMING_END')
-          try:
-              print('SYSTEM_FILE_NR='+Path('/proc/sys/fs/file-nr').read_text().strip().replace('\\t',','))
-          except OSError: print('SYSTEM_FILE_NR=unavailable')
-          PYFD
-          echo 'FD_AUDIT_END'
           echo 'AUDIT_COMPLETE=READ_ONLY'
           REMOTE
-      - name: Record sanitized CNT diagnostic result in GitHub
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -s /tmp/cnt_sigtrap_evidence.txt ]; then
-            echo 'No authenticated OVH report was collected.'
-            exit 0
-          fi
-          {
-            echo '## Read-only CNT production diagnostic'
-            echo
-            echo 'Triggered for November 8, 2026 Chromium/SIGTRAP incident. Existing encoder, capture and archive worker not restarted or redeployed.'
-            echo
-            echo 'Sanitized output (no credentials or raw browser crash text):'
-            echo '~~~text'
-            head -n 140 /tmp/cnt_sigtrap_evidence.txt
-            echo '~~~'
-            echo
-            echo 'If SIGTRAP is absent, this report does not prove that the viewer Chrome tab did not crash locally.'
-          } > /tmp/cnt_diagnostic_issue.md
-          gh issue comment 108 --repo "$GITHUB_REPOSITORY" --body-file /tmp/cnt_diagnostic_issue.md
-,'[id]',label)
-                                  memnames[label]+=1
-                              elif v.startswith('/tmp/'): kind='tmp'
-                              elif v.startswith('/dev/'): kind='device'
-                              else: kind='other'
-                              kinds[kind]+=1
-                          except OSError: pass
-                      rows.append({'pid':int(name),'process':comm[:28],'fds':len(fd),'soft_limit':soft,'hard_limit':hard,'kinds':dict(kinds)})
-                  except (OSError,ValueError): pass
-              return sorted(rows,key=lambda x:-x['fds'])
-          for sample in range(3):
-              rows=scan()
-              print('FD_SAMPLE_'+str(sample+1)+'_UTC='+time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
-              print('FD_PROCESS_COUNT='+str(len(rows)))
-              print('FD_TOP_PROCESSES='+json.dumps(rows[:12],separators=(',',':')))
-              print('FD_CHROMIUM_SUM='+str(sum(r['fds'] for r in rows if 'chrom' in r['process'].lower())))
-              if sample<2: time.sleep(10)
-          try:
-              print('SYSTEM_FILE_NR='+Path('/proc/sys/fs/file-nr').read_text().strip().replace('\\t',','))
-          except OSError: print('SYSTEM_FILE_NR=unavailable')
-          PYFD
-          echo 'FD_AUDIT_END'
-          echo 'AUDIT_COMPLETE=READ_ONLY'
-          REMOTE
-      - name: Record sanitized CNT diagnostic result in GitHub
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -s /tmp/cnt_sigtrap_evidence.txt ]; then
-            echo 'No authenticated OVH report was collected.'
-            exit 0
-          fi
-          {
-            echo '## Read-only CNT production diagnostic'
-            echo
-            echo 'Triggered for November 8, 2026 Chromium/SIGTRAP incident. Existing encoder, capture and archive worker not restarted or redeployed.'
-            echo
-            echo 'Sanitized output (no credentials or raw browser crash text):'
-            echo '~~~text'
-            head -n 140 /tmp/cnt_sigtrap_evidence.txt
-            echo '~~~'
-            echo
-            echo 'If SIGTRAP is absent, this report does not prove that the viewer Chrome tab did not crash locally.'
-          } > /tmp/cnt_diagnostic_issue.md
-          gh issue comment 108 --repo "$GITHUB_REPOSITORY" --body-file /tmp/cnt_diagnostic_issue.md
-+"','[id]',label)
-                                  memnames[label]+=1
-                              elif v.startswith('/tmp/'): kind='tmp'
-                              elif v.startswith('/dev/'): kind='device'
-                              else: kind='other'
-                              kinds[kind]+=1
-                          except OSError: pass
-                      rows.append({'pid':int(name),'process':comm[:28],'role':role,'fds':len(fd),'soft_limit':soft,'hard_limit':hard,'kinds':dict(kinds),'memfd_labels':memnames.most_common(4)})
-                  except (OSError,ValueError): pass
-              return sorted(rows,key=lambda x:-x['fds'])
-          for sample in range(3):
-              rows=scan()
-              print('FD_SAMPLE_'+str(sample+1)+'_UTC='+time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
-              print('FD_PROCESS_COUNT='+str(len(rows)))
-              print('FD_TOP_PROCESSES='+json.dumps(rows[:12],separators=(',',':')))
-              print('FD_CHROMIUM_SUM='+str(sum(r['fds'] for r in rows if 'chrom' in r['process'].lower())))
-              if sample<2: time.sleep(10)
-          print('FD_PROBE_TIMING_BEGIN')
-          for j in range(16):
-              rows=scan()
-              r=next((x for x in rows if x['process']=='chromium' and x['role']=='renderer'),None)
-              try: age=round(time.time()-Path('/cnt-state/watchdog/status.json').stat().st_mtime,1)
-              except OSError: age=-1
-              if r: print('FD_TIMING='+json.dumps({'second':j,'pid':r['pid'],'fds':r['fds'],'memfds':r['kinds'].get('memfd',0),'probe_age_seconds':age},separators=(',',':')))
-              time.sleep(1)
-          print('FD_PROBE_TIMING_END')
-          try:
-              print('SYSTEM_FILE_NR='+Path('/proc/sys/fs/file-nr').read_text().strip().replace('\\t',','))
-          except OSError: print('SYSTEM_FILE_NR=unavailable')
-          PYFD
-          echo 'FD_AUDIT_END'
-          echo 'AUDIT_COMPLETE=READ_ONLY'
-          REMOTE
-      - name: Record sanitized CNT diagnostic result in GitHub
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -s /tmp/cnt_sigtrap_evidence.txt ]; then
-            echo 'No authenticated OVH report was collected.'
-            exit 0
-          fi
-          {
-            echo '## Read-only CNT production diagnostic'
-            echo
-            echo 'Triggered for November 8, 2026 Chromium/SIGTRAP incident. Existing encoder, capture and archive worker not restarted or redeployed.'
-            echo
-            echo 'Sanitized output (no credentials or raw browser crash text):'
-            echo '~~~text'
-            head -n 140 /tmp/cnt_sigtrap_evidence.txt
-            echo '~~~'
-            echo
-            echo 'If SIGTRAP is absent, this report does not prove that the viewer Chrome tab did not crash locally.'
-          } > /tmp/cnt_diagnostic_issue.md
-          gh issue comment 108 --repo "$GITHUB_REPOSITORY" --body-file /tmp/cnt_diagnostic_issue.md
-,'[id]',label)
-                                  memnames[label]+=1
-                              elif v.startswith('/tmp/'): kind='tmp'
-                              elif v.startswith('/dev/'): kind='device'
-                              else: kind='other'
-                              kinds[kind]+=1
-                          except OSError: pass
-                      rows.append({'pid':int(name),'process':comm[:28],'fds':len(fd),'soft_limit':soft,'hard_limit':hard,'kinds':dict(kinds)})
-                  except (OSError,ValueError): pass
-              return sorted(rows,key=lambda x:-x['fds'])
-          for sample in range(3):
-              rows=scan()
-              print('FD_SAMPLE_'+str(sample+1)+'_UTC='+time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
-              print('FD_PROCESS_COUNT='+str(len(rows)))
-              print('FD_TOP_PROCESSES='+json.dumps(rows[:12],separators=(',',':')))
-              print('FD_CHROMIUM_SUM='+str(sum(r['fds'] for r in rows if 'chrom' in r['process'].lower())))
-              if sample<2: time.sleep(10)
-          try:
-              print('SYSTEM_FILE_NR='+Path('/proc/sys/fs/file-nr').read_text().strip().replace('\\t',','))
-          except OSError: print('SYSTEM_FILE_NR=unavailable')
-          PYFD
-          echo 'FD_AUDIT_END'
-          echo 'AUDIT_COMPLETE=READ_ONLY'
-          REMOTE
-      - name: Record sanitized CNT diagnostic result in GitHub
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -s /tmp/cnt_sigtrap_evidence.txt ]; then
-            echo 'No authenticated OVH report was collected.'
-            exit 0
-          fi
-          {
-            echo '## Read-only CNT production diagnostic'
-            echo
-            echo 'Triggered for November 8, 2026 Chromium/SIGTRAP incident. Existing encoder, capture and archive worker not restarted or redeployed.'
-            echo
-            echo 'Sanitized output (no credentials or raw browser crash text):'
-            echo '~~~text'
-            head -n 140 /tmp/cnt_sigtrap_evidence.txt
-            echo '~~~'
-            echo
-            echo 'If SIGTRAP is absent, this report does not prove that the viewer Chrome tab did not crash locally.'
-          } > /tmp/cnt_diagnostic_issue.md
-          gh issue comment 108 --repo "$GITHUB_REPOSITORY" --body-file /tmp/cnt_diagnostic_issue.md
