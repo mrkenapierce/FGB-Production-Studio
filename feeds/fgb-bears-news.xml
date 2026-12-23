@@ -5,28 +5,78 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 23 Dec 2026 07:11:13 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 14:51:08 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Chicago Bears week 16 power rankings roundup</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears week 16 power rankings roundup</description>
-      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-week-16-power-050000176.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-9562e1b50ce485e06a59</guid>
-      <pubDate>Wed, 23 Dec 2026 05:00:00 GMT</pubDate>
+      <title>Bears Banter: Previewing Packers at Bears on Christmas</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Banter: Previewing Packers at Bears on Christmas</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-banter-previewing-packers-bears-140000531.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-7e413b6ee4e395f28767</guid>
+      <pubDate>Wed, 23 Dec 2026 14:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Bears Week 16 Confidence Survey</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Week 16 Confidence Survey</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-week-16-confidence-survey-032707285.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6d37ac2dd08d7f735e08</guid>
-      <pubDate>Wed, 23 Dec 2026 03:27:07 GMT</pubDate>
+      <title>Prisco&apos;s Week 16 NFL picks: Bears, Bills and Seahawks all win close games on Christmas</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Prisco&apos;s Week 16 NFL picks: Bears, Bills and Seahawks all win close games on Christmas</description>
+      <link>https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-59fff1270ad3dfa14643</guid>
+      <pubDate>Wed, 23 Dec 2026 13:57:15 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Colston Loveland Might Have Closer View of This Week&apos;s Bears Game</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Colston Loveland Might Have Closer View of This Week&apos;s Bears Game</description>
+      <link>https://www.si.com/nfl/bears/onsi/colston-loveland-might-have-closer-view-of-this-week-s-bears-game</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-1aece00d1e5a51188e46</guid>
+      <pubDate>Wed, 23 Dec 2026 06:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Caleb Williams itching to dive back into Bears-Packers rivalry after missing first matchup</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Caleb Williams itching to dive back into Bears-Packers rivalry after missing first matchup</description>
+      <link>https://www.nytimes.com/athletic/7884797/2026/12/23/bears-caleb-williams-packers-rivalry/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bb22cd721b05d8cf617e</guid>
+      <pubDate>Wed, 23 Dec 2026 05:12:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
+    </item>
+
+    <item>
+      <title>Bears Christmas Uniform Has a Piece the Franchise Has Never Worn in 106 Years</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Christmas Uniform Has a Piece the Franchise Has Never Worn in 106 Years</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-christmas-uniform-piece-franchise-130731669.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-be025dd83d3867afef2e</guid>
+      <pubDate>Wed, 23 Dec 2026 05:07:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Has Bears&apos; Kyle Monangai Earned More Opportunities Over D&apos;Andre Swift?</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Has Bears&apos; Kyle Monangai Earned More Opportunities Over D&apos;Andre Swift?</description>
+      <link>https://www.si.com/nfl/bears/onsi/bears-kyle-monangai-d-andre-swift-opportunities</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-e98b582c1db97fee2bdf</guid>
+      <pubDate>Wed, 23 Dec 2026 05:01:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Can Packers avoid another embarrassing loss to Bears at Soldier Field?</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: Can Packers avoid another embarrassing loss to Bears at Soldier Field?</description>
+      <link>https://www.espn.com/nfl/story/_/id/50861731/packers-bears-soldier-field-loss-nfc-north-playoffs</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-b2ab30b010968dee780f</guid>
+      <pubDate>Wed, 23 Dec 2026 03:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
     </item>
 
     <item>
@@ -37,56 +87,6 @@
       <pubDate>Tue, 22 Dec 2026 22:24:05 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>DC Dennis Allen confident in Bears&apos; depth at defensive back</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: DC Dennis Allen confident in Bears&apos; depth at defensive back</description>
-      <link>https://www.chicagobears.com/news/dc-dennis-allen-confident-in-bears-depth-at-defensive-back</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-8bdc00dd65cda97baf64</guid>
-      <pubDate>Tue, 22 Dec 2026 21:56:30 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Bears&apos; Zavion Thomas: Ends with one catch in loss</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Zavion Thomas: Ends with one catch in loss</description>
-      <link>https://www.cbssports.com/fantasy/football/news/bears-zavion-thomas-ends-with-one-catch-in-loss/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-3b13752640328077767c</guid>
-      <pubDate>Tue, 22 Dec 2026 18:20:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Packers vs. Bears Christmas rivalry game | &apos;The NFL Report&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Packers vs. Bears Christmas rivalry game | &apos;The NFL Report&apos;</description>
-      <link>https://www.nfl.com/videos/packers-vs-bears-christmas-rivalry-game-the-nfl-report</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-677bb989a5791dbaacfa</guid>
-      <pubDate>Tue, 22 Dec 2026 16:32:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Bears&apos; Colston Loveland practices for first time since Thanksgiving knee injury</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears&apos; Colston Loveland practices for first time since Thanksgiving knee injury</description>
-      <link>https://www.espn.com/olympics/story/_/id/gadget/biglietti-auguri</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-578326e00c118e677b79</guid>
-      <pubDate>Tue, 22 Dec 2026 15:50:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
-      <title>Cairo Santos&apos; Job Security Might Be in Trouble After Bears Work Out Two Kickers</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Cairo Santos&apos; Job Security Might Be in Trouble After Bears Work Out Two Kickers</description>
-      <link>https://www.si.com/nfl/bears/onsi/cairo-santos-job-security-might-trouble-bears-work-out-two-kickers</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-0ee9074ab76fdaefc1bb</guid>
-      <pubDate>Tue, 22 Dec 2026 15:15:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
