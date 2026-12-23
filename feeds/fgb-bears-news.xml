@@ -5,16 +5,26 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 23 Dec 2026 01:04:28 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 07:11:13 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Chicago Bears Hot Take Tuesday: Take it to’em, boys</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Hot Take Tuesday: Take it to’em, boys</description>
-      <link>https://sports.yahoo.com/nfl/articles/hot-tuesday-em-boys-230000120.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-cf03a963f56391eb7c7f</guid>
-      <pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate>
+      <title>Chicago Bears week 16 power rankings roundup</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears week 16 power rankings roundup</description>
+      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-week-16-power-050000176.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-9562e1b50ce485e06a59</guid>
+      <pubDate>Wed, 23 Dec 2026 05:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears Week 16 Confidence Survey</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Week 16 Confidence Survey</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-week-16-confidence-survey-032707285.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6d37ac2dd08d7f735e08</guid>
+      <pubDate>Wed, 23 Dec 2026 03:27:07 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
@@ -30,16 +40,6 @@
     </item>
 
     <item>
-      <title>Cowboys-Rams draws much larger audience for CBS than Bears-Bills</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Cowboys-Rams draws much larger audience for CBS than Bears-Bills</description>
-      <link>https://sports.yahoo.com/nfl/articles/cowboys-rams-draws-much-larger-221514556.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-47ef21d3e8756317d24c</guid>
-      <pubDate>Tue, 22 Dec 2026 22:15:14 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
       <title>DC Dennis Allen confident in Bears&apos; depth at defensive back</title>
       <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: DC Dennis Allen confident in Bears&apos; depth at defensive back</description>
       <link>https://www.chicagobears.com/news/dc-dennis-allen-confident-in-bears-depth-at-defensive-back</link>
@@ -47,6 +47,16 @@
       <pubDate>Tue, 22 Dec 2026 21:56:30 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Bears&apos; Zavion Thomas: Ends with one catch in loss</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Zavion Thomas: Ends with one catch in loss</description>
+      <link>https://www.cbssports.com/fantasy/football/news/bears-zavion-thomas-ends-with-one-catch-in-loss/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-3b13752640328077767c</guid>
+      <pubDate>Tue, 22 Dec 2026 18:20:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
@@ -77,16 +87,6 @@
       <pubDate>Tue, 22 Dec 2026 15:15:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Bears&apos; Cam Lewis: Returns to practice Tuesday</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Cam Lewis: Returns to practice Tuesday</description>
-      <link>https://www.cbssports.com/fantasy/football/news/bears-cam-lewis-returns-to-practice-tuesday/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-95ca1effd9fcefcb9606</guid>
-      <pubDate>Tue, 22 Dec 2026 13:02:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
   </channel>
 </rss>
