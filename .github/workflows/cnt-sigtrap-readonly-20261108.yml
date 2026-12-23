@@ -1,4 +1,4 @@
-name: EPIC noon workspace dedicated disk repair
+name: EPIC noon replay December 23 read only
 on:
   push:
     branches: [epic/noon-dec19-readonly]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     env:
       OVH_HOST: 40.160.144.185
       OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
@@ -39,91 +39,38 @@ jobs:
             fi
           done
           echo 'ERROR=SSH_AUTH_FAILED'; exit 1
-      - name: Relocate only the isolated noon workspace, preserve originals
+      - name: Verify relocated recorder and existing publication receipt
         shell: bash
         run: |
           set -euo pipefail
           u=$(cat /tmp/cnt_audit_user)
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/ovh_known_hosts" -i "$HOME/.ssh/ovh_key" "$u@$OVH_HOST" 'sudo -n bash -s' <<'REMOTE'
           set -euo pipefail
-          umask 077
-          exec 9>/run/lock/epic-recorder-disk-migration.lock
-          flock -n 9
-          test "$(hostname -s)" = vps-a13eee97
-          work=/srv/epic-power-hour
-          data=/srv/epic-recorder-data
-          target="$data/noon-workspace"
-          test "$(findmnt -n -o SOURCE --mountpoint "$data")" = /dev/sdb
-          test "$(blkid -s UUID -o value /dev/sdb)" = 6245a150-a11f-49af-b492-1091476c84db
-          test "$(findmnt -n -o SOURCE -T "$work")" = /dev/sda1
-          test -d "$work" && test ! -L "$work" && test ! -e "$target"
-          test "$(findmnt -n -o SOURCE -T /srv/cnt-archive/rolling)" = '/dev/sdb[/rolling]'
-          test "$(systemctl is-active epic-power-hour.timer)" = active
-          test "$(systemctl is-active epic-noon-preserve.timer)" = active
-          test "$(systemctl is-enabled epic-power-hour.timer)" = enabled
-          test "$(systemctl is-enabled epic-noon-preserve.timer)" = enabled
-          test "$(findmnt -rn -o TARGET | grep -c "^$work/" || true)" = 0
-          test "$(du -sb "$work" | awk '{print $1}')" -lt 21474836480
-          cap=epic-cnt-capture
-          before=$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")
-          backup=$(mktemp -d /opt/epic-power-hour/noon-workspace-cutover.XXXXXX)
-          cp -p /etc/fstab "$backup/fstab"
-          for u in epic-power-hour epic-noon-preserve; do
-            test ! -e "/etc/systemd/system/$u.service.d/dedicated-noon-workspace.conf"
-          done
-          grep -Fq "$work" /etc/fstab && exit 1 || true
-          mountdone=0
-          changed=0
-          doneflag=0
-          recover() {
-            rc=$?
-            trap - EXIT
-            if [ "$doneflag" != 1 ]; then
-              if [ "$changed" = 1 ]; then
-                cp -p "$backup/fstab" /etc/fstab
-                for u in epic-power-hour epic-noon-preserve; do rm -f "/etc/systemd/system/$u.service.d/dedicated-noon-workspace.conf"; done
-                systemctl daemon-reload
-              fi
-              if [ "$mountdone" = 1 ]; then umount "$work"; fi
-            fi
-            systemctl start epic-noon-preserve.timer epic-power-hour.timer
-            exit "$rc"
-          }
-          trap recover EXIT
-          systemctl stop epic-power-hour.timer epic-noon-preserve.timer
-          for j in $(seq 1 30); do
-            a=$(systemctl show epic-power-hour.service -p ActiveState --value)
-            b=$(systemctl show epic-noon-preserve.service -p ActiveState --value)
-            if [[ "$a" =~ ^(inactive|failed)$ && "$b" =~ ^(inactive|failed)$ ]]; then break; fi
-            sleep 2
-          done
-          [[ "$a" =~ ^(inactive|failed)$ && "$b" =~ ^(inactive|failed)$ ]]
-          total=$(du -sb "$work" | awk '{print $1}')
-          available=$(df -PB1 "$data" | awk 'NR==2{print $4}')
-          test "$available" -gt "$((total + 15*1024*1024*1024))"
-          mkdir -m 700 "$target"
-          rsync -aHAX --numeric-ids --one-file-system "$work/" "$target/"
-          test -z "$(rsync -aHAXnci --numeric-ids --one-file-system --delete "$work/" "$target/")"
-          cp -p /etc/fstab "$backup/fstab.confirm"
-          printf '\n# EPIC independent noon workspace on dedicated recorder volume\n%s %s none bind,nofail,x-systemd.requires-mounts-for=%s 0 0\n' "$target" "$work" "$data" >> /etc/fstab
-          changed=1
-          for u in epic-power-hour epic-noon-preserve; do
-            install -d -m 755 "/etc/systemd/system/$u.service.d"
-            printf '[Unit]\nRequiresMountsFor=%s\n[Service]\nExecStartPre=/usr/bin/mountpoint -q %s\n' "$work" "$work" > "/etc/systemd/system/$u.service.d/dedicated-noon-workspace.conf"
-          done
-          mount --bind "$target" "$work"
-          mountdone=1
-          test "$(stat -c %d "$work")" = "$(stat -c %d "$data")"
-          test "$(df -PB1 "$work" | awk 'NR==2{print $4}')" -gt "$((10*1024*1024*1024))"
-          test "$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")" = "$before"
-          systemctl daemon-reload
-          systemctl start epic-noon-preserve.timer epic-power-hour.timer
-          systemctl is-active epic-noon-preserve.timer epic-power-hour.timer
-          doneflag=1
-          echo "NOON_WORKSPACE_MOVED_WITH_CHECKSUMS=true"
-          echo "ORIGINAL_SOURCE_RETAINED_BELOW_MOUNT=true"
-          echo "CAPTURE_UNCHANGED=true"
-          df -m "$work" /srv/cnt-archive/rolling /
-          systemctl start --no-block epic-power-hour.service
-          systemctl show epic-power-hour.service -p ActiveState -p Result
+          date -u
+          df -m /srv/epic-power-hour /srv/cnt-archive/rolling /
+          systemctl show epic-power-hour.service -p Result -p ActiveState -p ExecMainStatus
+          systemctl is-active epic-power-hour.timer epic-noon-preserve.timer
+          docker inspect --format 'capture state={{.State.Status}} started={{.State.StartedAt}} restarts={{.RestartCount}}' epic-cnt-capture
+          python3 -B - <<'PY'
+          import json, pathlib, subprocess, re, time
+          from pathlib import Path
+          work=Path('/srv/epic-power-hour')
+          for p in (work/'recordings').iterdir():
+              if '20261223' in p.name or '2026-12-23' in p.name:
+                  print('OUTPUT',p.name,p.stat().st_size)
+                  if p.suffix == '.ts':
+                      out=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type','-of','compact=p=0:nk=1',str(p)],capture_output=True,text=True,timeout=20)
+                      print('OUTPUT_PROBE',out.returncode,out.stdout.strip().replace('\n',';')[:150])
+          for p in (work/'state').glob('*20261223*.json'):
+              s=json.loads(p.read_text())
+              print('RECEIPT',p.name,json.dumps({k:v for k,v in s.items() if k in ['confirmed','videoId','status','playlistConfirmed','processingStatus','privacyStatus','durationSeconds','published','next_try','attempts'] and isinstance(v,(str,int,float,bool,type(None)))}))
+          log=subprocess.run(['journalctl','-u','epic-power-hour.service','--since','2026-12-23 20:12:00 UTC','--no-pager','-o','cat'],capture_output=True,text=True).stdout
+          for line in log.splitlines()[-60:]:
+              if re.match(r'^(Assembled verified archive|Archive assembly failed|Awaiting complete protected archive|Processing failed) 2026-12-23',line): print(line[:160])
+              elif line.startswith('{'):
+                  try:
+                      s=json.loads(line)
+                      print('STATUS',json.dumps({k:v for k,v in s.items() if k in ['status','videoId'] and isinstance(v,(str,int,float,bool,type(None)))}))
+                  except ValueError: pass
+          PY
           REMOTE
