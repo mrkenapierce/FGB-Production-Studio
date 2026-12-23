@@ -1,4 +1,4 @@
-# EPIC CNT hourly cleanup candidate — approved policy, December 23
+# EPIC CNT two-hour cleanup candidate — approved policy, December 23
 
 Tracks #110 and #112. GitHub is the primary host implementation. No new
 Lovable development request is required. Replaces, not runs alongside, the
@@ -22,7 +22,7 @@ livestream, trivia, or daily publication configuration.
   cleanup after publication verification; do not replace it with this
   rolling-archive cleaner. Its deployment and actual public playback must
   be separately verified.
-- Hourly systemd timer. The space-watch timer checks capacity every five
+- Two-hour systemd timer (even UTC hours, independent of daylight-saving time). The space-watch timer checks capacity every five
   minutes; it does not scan or delete recordings unless below 5,000 MiB.
   It requests the same service, which retains all protections. Warnings
   below 10,000 MiB.
@@ -59,7 +59,7 @@ livestream, trivia, or daily publication configuration.
    immediately. Do not restart capture, encoder, trivia, archive worker,
    or noon preservation/publication service. Do not alter credentials.
 6. Record real before/after available bytes (not sum of logical file sizes);
-   verify cleanup-status.json, service result, next hourly trigger, space
+   verify cleanup-status.json, service result, next two-hour trigger, space
    watcher, unchanged start timestamps, and actual noon media/YouTube
    publication. If safe reclaimed space is insufficient, keep protected
    footage and report the need for another approved storage action.

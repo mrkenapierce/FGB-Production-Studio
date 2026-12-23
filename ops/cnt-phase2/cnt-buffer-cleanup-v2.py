@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CNT hourly cleanup: fail closed on dependencies and unpublished noon media.
+"""CNT periodic cleanup: fail closed on dependencies and unpublished noon media.
 
 Three-hour minimum recovery buffer, dry run by default. Disk watch never
 relaxes protection. No livestream actions.
@@ -92,7 +92,7 @@ def run(apply, min_age_hours, disk_watch=False):
             raise ValueError("Symlink lock")
     if not (state/"retention.lock").is_file():
         raise ValueError("Missing retention lock")
-    status={"channel":"cnt","mode":"apply" if apply else "dry-run","eligible_count":0,"eligible_bytes":0,"deleted_count":0,"deleted_bytes":0,"protected_count":0,"error":None,"disk_free_bytes_before":before,"disk_free_mb_before":before_mb,"emergency":before_mb<EMERGENCY_MB,"retention_hours":min_age_hours,"policy":"hourly-noon-protected-v2"}
+    status={"channel":"cnt","mode":"apply" if apply else "dry-run","eligible_count":0,"eligible_bytes":0,"deleted_count":0,"deleted_bytes":0,"protected_count":0,"error":None,"disk_free_bytes_before":before,"disk_free_mb_before":before_mb,"emergency":before_mb<EMERGENCY_MB,"retention_hours":min_age_hours,"policy":"two-hour-noon-protected-v2"}
     try:
       with (state/"cleanup.lock").open("a+") as outer, (state/"retention.lock").open("r+") as lock:
         fcntl.flock(outer,fcntl.LOCK_EX|fcntl.LOCK_NB)
