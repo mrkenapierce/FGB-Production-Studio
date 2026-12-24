@@ -1,0 +1,152 @@
+name: One-time Epic capture page refresh verified Dec 24
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-dec24-capture-refresh-verified.yml]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Refresh Epic capture page without restarting encoder
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 100 bash -s' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          cap=epic-cnt-capture
+          test "$(docker inspect --format '{{.State.Status}}' "$cap")" = running
+          before=$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")
+          encoder=$(docker top "$cap" -eo pid,comm | awk '$2=="ffmpeg"{print $1}' | sort)
+          test -n "$encoder"
+          mkdir /run/lock/epic-capture-refresh-dec24-verified-once
+          docker exec -i "$cap" python3 -B - <<'PY'
+          #!/usr/bin/env python3
+          """Health-check the CNT broadcast renderer, not merely the Chromium PID/port.
+          
+          Runs INSIDE the CNT YouTube capture container; read-only Chromium DevTools
+          Protocol.  A tab title/PID check alone misses SIGTRAP/"Aw, Snap!" renderer
+          crashes while FFmpeg continues streaming X11 frames.
+          """
+          import base64
+          import json
+          import os
+          import socket
+          import struct
+          import sys
+          import urllib.request
+          import urllib.parse
+          
+          CDP_URL = "http://127.0.0.1:9223/json/list"
+          CNT_URL_MARKER = "/channels/cruisenewstrivia/broadcast"
+          JS_PROBE = 'Boolean(document.getElementById("root") && document.getElementById("root").children.length) && !/Aw, Snap!|SIGTRAP|Error 1102/i.test((document.body && document.body.innerText || "").slice(0,500))'
+          
+          def receive_exact(sock, size):
+              data = b""
+              while len(data) < size:
+                  piece = sock.recv(size - len(data))
+                  if not piece:
+                      raise OSError("WebSocket closed unexpectedly")
+                  data += piece
+              return data
+          
+          def read_ws(sock):
+              b0, b1 = receive_exact(sock, 2)
+              opcode = b0 & 0x0F
+              length = b1 & 127
+              if length == 126:
+                  length = struct.unpack("!H", receive_exact(sock, 2))[0]
+              elif length == 127:
+                  length = struct.unpack("!Q", receive_exact(sock, 8))[0]
+              mask = receive_exact(sock, 4) if b1 & 128 else b""
+              payload = receive_exact(sock, length)
+              if mask:
+                  payload = bytes(v ^ mask[i % 4] for i, v in enumerate(payload))
+              if opcode == 8:
+                  raise OSError("DevTools target disconnected or crashed")
+              return opcode, payload
+          
+          def send_ws(sock, message):
+              payload = json.dumps(message, separators=(",", ":")).encode()
+              mask = os.urandom(4)
+              if len(payload) < 126:
+                  header = bytes((0x81, 0x80 | len(payload)))
+              elif len(payload) < 65536:
+                  header = bytes((0x81, 0xFE)) + struct.pack("!H", len(payload))
+              else:
+                  raise ValueError("Unexpectedly large DevTools payload")
+              body = bytes(ch ^ mask[i % 4] for i, ch in enumerate(payload))
+              sock.sendall(header + mask + body)
+          
+          import time
+          def cdp(target, method, params):
+              parsed=urllib.parse.urlsplit(target["webSocketDebuggerUrl"])
+              assert parsed.hostname=="127.0.0.1" and parsed.port==9223
+              with socket.create_connection((parsed.hostname, parsed.port),timeout=5) as sock:
+                  sock.settimeout(6)
+                  key=base64.b64encode(os.urandom(16)).decode()
+                  sock.sendall((f"GET {parsed.path} HTTP/1.1\r\nHost: {parsed.hostname}:{parsed.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+                  head=b""
+                  while b"\r\n\r\n" not in head:
+                      head+=receive_exact(sock,1)
+                      if len(head)>8192: raise RuntimeError("Invalid handshake")
+                  if b" 101 " not in head.split(b"\r\n",1)[0]: raise RuntimeError("CDP refused")
+                  send_ws(sock, {"id":1,"method":method,"params":params})
+                  for _ in range(50):
+                      op,data=read_ws(sock)
+                      if op==1:
+                          m=json.loads(data)
+                          if m.get("id")==1:
+                              if "error" in m: raise RuntimeError("CDP request failed")
+                              return m.get("result",{})
+                  raise RuntimeError("No CDP reply")
+          def page():
+              with urllib.request.urlopen(CDP_URL,timeout=5) as r: targets=json.load(r)
+              pages=[t for t in targets if t.get("type")=="page" and CNT_URL_MARKER in urllib.parse.urlsplit(t.get("url","")).path and urllib.parse.urlsplit(t.get("url","")).hostname=="epiccontentcreatorgrants.org" and urllib.parse.urlsplit(t.get("url","")).scheme=="https"]
+              if len(pages)!=1: raise RuntimeError("Expected exactly one live Epic capture page; found "+str(len(pages)))
+              return pages[0]
+          def state(t):
+              r=cdp(t,"Runtime.evaluate",{"expression":"({ready: Boolean(document.body && document.body.childElementCount && (document.body.innerText?.trim().length > 15 || document.querySelector('canvas,video'))) && ['interactive','complete'].includes(document.readyState) && !/Aw, Snap!|Error 1102|SIGTRAP/i.test(document.body?.innerText?.slice(0,500) || ''), nav: performance.timeOrigin, title: document.title, mediaCount: document.querySelectorAll('audio,video').length})","returnByValue":True})
+              return r["result"]["value"]
+          old=page()
+          before=state(old)
+          print('BEFORE_RENDER_HEALTH='+str(before['ready']),flush=True)
+          print("BEFORE_NAV="+str(before["nav"]),flush=True)
+          # One single reload, not a process restart.
+          cdp(old,"Page.reload",{"ignoreCache":True})
+          print("PAGE_RELOAD_SENT_ONCE=true",flush=True)
+          for _ in range(20):
+              time.sleep(2)
+              try:
+                  new=page()
+                  assert new["id"]==old["id"]
+                  after=state(new)
+                  if after["ready"] and after["nav"]>before["nav"]:
+                      print("AFTER_NAV="+str(after["nav"]),flush=True)
+                      print('RENDER_MEDIA_COUNT='+str(after['mediaCount']),flush=True)
+                      print("EPIC_PAGE_RELOAD_VERIFIED=true",flush=True)
+                      break
+              except Exception:
+                  pass
+          else:
+              raise RuntimeError("Reload sent but fresh rendered page not confirmed")
+          
+          PY
+          test "$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")" = "$before"
+          test "$(docker top "$cap" -eo pid,comm | awk '$2=="ffmpeg"{print $1}' | sort)" = "$encoder"
+          echo CAPTURE_AND_ENCODER_UNCHANGED=true
+          REMOTE
