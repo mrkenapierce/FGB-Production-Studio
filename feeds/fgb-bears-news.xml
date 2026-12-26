@@ -5,48 +5,58 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 15:57:59 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 19:55:16 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Micah Parsons defends decision to not speak to reporters after loss to Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Micah Parsons defends decision to not speak to reporters after loss to Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/micah-parsons-defends-decision-not-150835212.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-fa399233bc3d9387b339</guid>
-      <pubDate>Sat, 26 Dec 2026 15:08:35 GMT</pubDate>
+      <title>Packers fan knocked out cold in harrowing scene after Christmas loss to Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Packers fan knocked out cold in harrowing scene after Christmas loss to Bears</description>
+      <link>https://sports.yahoo.com/nfl/articles/packers-fan-knocked-cold-harrowing-174545131.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-b2c3f3b8f3abdd3d7bab</guid>
+      <pubDate>Sat, 26 Dec 2026 17:45:45 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Bears Week 16 Flashbacks: Flutie, Favre and Frozen Football</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Week 16 Flashbacks: Flutie, Favre and Frozen Football</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-week-16-flashbacks-flutie-130000941.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-5df817a2591574f13d5b</guid>
-      <pubDate>Sat, 26 Dec 2026 13:00:00 GMT</pubDate>
+      <title>Bears vs. Packers: Inside the Snap Counts, Stats, and a 3 Phase Win</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Packers: Inside the Snap Counts, Stats, and a 3 Phase Win</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-vs-packers-inside-snap-162110714.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-2832d10f55b1c76f6e23</guid>
+      <pubDate>Sat, 26 Dec 2026 16:21:10 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Zaire Franklin&apos;s Dirty Play With Kyle Monangai Wasn&apos;t Packers LB&apos;s First vs. Bears in 2026</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Zaire Franklin&apos;s Dirty Play With Kyle Monangai Wasn&apos;t Packers LB&apos;s First vs. Bears in 2026</description>
-      <link>https://www.si.com/nfl/bears/onsi/zaire-franklin-packers-kyle-monangai-luther-burden-hits</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1b1046343a468a2eb017</guid>
-      <pubDate>Sat, 26 Dec 2026 06:33:00 GMT</pubDate>
+      <title>Why Bears Fans Should Worry About How Chicago Beat the Packers</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Why Bears Fans Should Worry About How Chicago Beat the Packers</description>
+      <link>https://www.si.com/nfl/bears/onsi/why-bears-fans-should-worry-about-how-chicago-beat-the-packers</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-470cb956cbf57c39c597</guid>
+      <pubDate>Sat, 26 Dec 2026 11:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>The Second Quarter Stall That Keeps Haunting the Chicago Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: The Second Quarter Stall That Keeps Haunting the Chicago Bears</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-second-quarter-stall-packers</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-cebaf40f13b5561196cb</guid>
-      <pubDate>Sat, 26 Dec 2026 06:00:00 GMT</pubDate>
+      <title>Losing Kyle Monangai Would Put Ben Johnson&apos;s Bears Rushing Attack on Thin Ice</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Losing Kyle Monangai Would Put Ben Johnson&apos;s Bears Rushing Attack on Thin Ice</description>
+      <link>https://www.si.com/nfl/bears/onsi/losing-kyle-monangai-ben-johnson-bears-rushing-attack</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6407668c16cb7a7570fe</guid>
+      <pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Bears&apos; Roschon Johnson: Could be RB2 following Monangai injury</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Roschon Johnson: Could be RB2 following Monangai injury</description>
+      <link>https://www.cbssports.com/fantasy/football/news/bears-roschon-johnson-could-be-rb2-following-monangai-injury/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-060b97dbbb5b4bbc947a</guid>
+      <pubDate>Sat, 26 Dec 2026 08:18:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
@@ -77,16 +87,6 @@
       <pubDate>Sat, 26 Dec 2026 01:11:35 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Kyle Monangai injury: Bears RB carted off after Zaire Franklin yanks his leg following tackle</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Kyle Monangai injury: Bears RB carted off after Zaire Franklin yanks his leg following tackle</description>
-      <link>https://www.cbssports.com/nfl/news/kyle-monangai-injury-bears-rb-carted-off-zaire-franklin-yanks-leg-tackle/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-bc7da914df51e112b424</guid>
-      <pubDate>Fri, 25 Dec 2026 23:13:17 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
   </channel>
 </rss>
