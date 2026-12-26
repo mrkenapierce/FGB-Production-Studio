@@ -5,48 +5,68 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 19:55:16 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 23:14:05 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Packers fan knocked out cold in harrowing scene after Christmas loss to Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Packers fan knocked out cold in harrowing scene after Christmas loss to Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/packers-fan-knocked-cold-harrowing-174545131.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-b2c3f3b8f3abdd3d7bab</guid>
-      <pubDate>Sat, 26 Dec 2026 17:45:45 GMT</pubDate>
+      <title>Bears continue to get the job done in win over Packers</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears continue to get the job done in win over Packers</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-continue-job-done-win-202357316.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-52b0c80ddd16c9095ffc</guid>
+      <pubDate>Sat, 26 Dec 2026 20:23:57 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Bears vs. Packers: Inside the Snap Counts, Stats, and a 3 Phase Win</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Packers: Inside the Snap Counts, Stats, and a 3 Phase Win</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-vs-packers-inside-snap-162110714.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-2832d10f55b1c76f6e23</guid>
-      <pubDate>Sat, 26 Dec 2026 16:21:10 GMT</pubDate>
+      <title>NFL playoff picture, standings: Bills inch closer to No. 1 seed, Bears and Lions punch tickets</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: NFL playoff picture, standings: Bills inch closer to No. 1 seed, Bears and Lions punch tickets</description>
+      <link>https://www.cbssports.com/nfl/news/nfl-playoff-picture-standings-scenarios-week-16-2026/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-8d0c7eaf22b79456ba66</guid>
+      <pubDate>Sat, 26 Dec 2026 20:19:45 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Caleb Williams, Chicago Bears enjoy a Merry Christmas versus Packers</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Caleb Williams, Chicago Bears enjoy a Merry Christmas versus Packers</description>
+      <link>https://sports.yahoo.com/nfl/articles/caleb-williams-chicago-bears-enjoy-214843365.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-4da4703a8136d6ecc49d</guid>
+      <pubDate>Sat, 26 Dec 2026 13:48:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Why Bears Fans Should Worry About How Chicago Beat the Packers</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Why Bears Fans Should Worry About How Chicago Beat the Packers</description>
-      <link>https://www.si.com/nfl/bears/onsi/why-bears-fans-should-worry-about-how-chicago-beat-the-packers</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-470cb956cbf57c39c597</guid>
-      <pubDate>Sat, 26 Dec 2026 11:00:00 GMT</pubDate>
+      <title>Chicago Bears Report Card for Week 16 vs. Green Bay: Discipline Prevails</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Chicago Bears Report Card for Week 16 vs. Green Bay: Discipline Prevails</description>
+      <link>https://www.si.com/nfl/bears/onsi/chicago-bears-report-card-week-16-green-bay-packers</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-03622fa188ed8e1b47fe</guid>
+      <pubDate>Sat, 26 Dec 2026 13:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>Losing Kyle Monangai Would Put Ben Johnson&apos;s Bears Rushing Attack on Thin Ice</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Losing Kyle Monangai Would Put Ben Johnson&apos;s Bears Rushing Attack on Thin Ice</description>
-      <link>https://www.si.com/nfl/bears/onsi/losing-kyle-monangai-ben-johnson-bears-rushing-attack</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6407668c16cb7a7570fe</guid>
-      <pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate>
+      <title>Bears&apos; Week 16 Win Showcased Trick-Play Potential for Jeffery Simmons</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Week 16 Win Showcased Trick-Play Potential for Jeffery Simmons</description>
+      <link>https://www.si.com/nfl/bears/onsi/bears-week-16-trick-play-jeffery-simmons</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-10f7ffbc9d67a8abc089</guid>
+      <pubDate>Sat, 26 Dec 2026 12:01:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>How Ben Johnson’s Bears embraced a new center and old-school football to beat the Packers</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: How Ben Johnson’s Bears embraced a new center and old-school football to beat the Packers</description>
+      <link>https://www.nytimes.com/athletic/7888501/2026/12/26/chicago-bears-running-game-ben-johnson/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-92be138450581050aa16</guid>
+      <pubDate>Sat, 26 Dec 2026 11:50:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
 
     <item>
@@ -60,31 +80,11 @@
     </item>
 
     <item>
-      <title>How Ben Johnson’s Bears embraced a new center and old-school football to beat the Packers</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: How Ben Johnson’s Bears embraced a new center and old-school football to beat the Packers</description>
-      <link>https://www.nytimes.com/athletic/7888501/2026/12/26/chicago-bears-running-game-ben-johnson/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-92be138450581050aa16</guid>
-      <pubDate>Sat, 26 Dec 2026 03:30:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
-    </item>
-
-    <item>
       <title>By the Numbers: Bears&apos; Christmas Day victory over Packers</title>
       <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: By the Numbers: Bears&apos; Christmas Day victory over Packers</description>
       <link>https://www.chicagobears.com/news/by-the-numbers-bears-christmas-day-victory-over-packers</link>
       <guid isPermaLink="false">footballs-greatest-bears-news-e5d53d4d3d7d2495f24c</guid>
       <pubDate>Sat, 26 Dec 2026 01:34:10 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Bears safeties Cam Lewis, Dillon Thieneman secure INTs in return from injuries during Christmas Day victory</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Bears safeties Cam Lewis, Dillon Thieneman secure INTs in return from injuries during Christmas Day victory</description>
-      <link>https://www.chicagobears.com/news/bears-safeties-cam-lewis-dillon-thieneman-secure-ints-return-from-injuries-during-christmas-day-victory</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-9770241282f75f76f620</guid>
-      <pubDate>Sat, 26 Dec 2026 01:11:35 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
