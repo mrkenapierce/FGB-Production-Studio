@@ -49,6 +49,11 @@ STALL_SECONDS="${CNT_STALL_SECONDS:-20}"
 PROGRESS=/tmp/cnt-ffmpeg.progress
 export DISPLAY=:98
 RESTARTS=0
+FFMPEG_RETRY_AT=0
+FFMPEG_FAILURES=0
+FFMPEG_STARTED=0
+FFMPEG_PID=""
+FFMPEG_STABLE_SECONDS=300
 
 # Page-level watchdog (capture-watchdog.py), run by THIS loop, not a daemon.
 # Detects a crashed/frozen renderer (SIGTRAP "Aw, Snap") even while the
@@ -142,6 +147,54 @@ cnt_output_args() {
   else OUT_ARGS=(-f flv "$CNT_DEST"); fi
 }
 
+# Bounded, persistent transport telemetry. Only fixed event names and numbers
+# are written; never record command lines, stream URLs, keys or raw stderr.
+record_ffmpeg_event() {
+  local event="$1" code="$2" delay="$3" file="$CNT_WATCHDOG_DIR/ffmpeg-events.jsonl" size=0
+  if [ -f "$file" ]; then size=$(stat -c %s "$file" 2>/dev/null || echo 0); fi
+  if [ "$size" -ge 1048576 ]; then mv -f -- "$file" "$file.1" || return 0; fi
+  printf '{"at":"%s","event":"%s","exit_code":%s,"retry_seconds":%s,"failure_streak":%s}\n' \
+    "$(date -u +%FT%TZ)" "$event" "$code" "$delay" "$FFMPEG_FAILURES" >>"$file" || true
+}
+
+# Leave browser probing operational while sender recovery backs off.
+schedule_ffmpeg_retry() {
+  local reason="$1" code="$2" delay
+  if [ "$FFMPEG_FAILURES" -lt 6 ]; then FFMPEG_FAILURES=$((FFMPEG_FAILURES + 1)); fi
+  delay=$((2 ** FFMPEG_FAILURES))
+  if [ "$delay" -gt 60 ]; then delay=60; fi
+  FFMPEG_RETRY_AT=$(($(date +%s) + delay))
+  record_ffmpeg_event "$reason" "$code" "$delay"
+  log "encoder $reason; recovery backoff ${delay}s (streak $FFMPEG_FAILURES)"
+  FFMPEG_PID=""
+}
+
+# Classify FFmpeg stderr without retaining any raw message or credentials.
+# Emit only category names and suppress repeats within each sender lifetime.
+ffmpeg_error_categories() {
+  python3 -u -c '
+import os, sys, json, time, re
+path = sys.argv[1]
+seen = set()
+rules = (("disk_full", r"no space left|disk quota exceeded"),
+         ("network_io", r"broken pipe|connection reset|connection refused|network is unreachable|connection timed out|input/output error"),
+         ("ingest_rejected", r"server error|authorization failed|403 forbidden|401 unauthorized|publish.*denied"),
+         ("capture_failure", r"x11grab.*error|pulse.*error|cannot open display|failed to open.*device"),
+         ("resource_failure", r"cannot allocate memory|resource temporarily unavailable"),
+         ("encoder_failure", r"error while encoding|error initializing output|conversion failed"))
+for line in sys.stdin:
+    for category, pattern in rules:
+        if category in seen or not re.search(pattern, line, re.I): continue
+        seen.add(category)
+        try:
+            if os.path.exists(path) and os.path.getsize(path) >= 1048576: os.replace(path, path + ".1")
+            with open(path, "a") as out:
+                out.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "category": category}) + "\n")
+        except OSError: pass
+    # Continue draining stderr even after all categories have been seen.
+' "$CNT_WATCHDOG_DIR/ffmpeg-errors.jsonl"
+}
+
 start_ffmpeg() {
   rm -f "$PROGRESS"
   resolve_destination
@@ -155,8 +208,11 @@ start_ffmpeg() {
     -x264-params nal-hrd=cbr -g 60 -keyint_min 60 -sc_threshold 0 \
     -c:a aac -b:a "$AUDIO_BITRATE" -ar 48000 -ac 2 \
     -map 0:v -map 1:a -flags +global_header \
-    -progress "$PROGRESS" "${OUT_ARGS[@]}" >/dev/null 2>&1 8>&- 9>&- &
+    -progress "$PROGRESS" "${OUT_ARGS[@]}" >/dev/null 2> >(ffmpeg_error_categories 8>&- 9>&-) 8>&- 9>&- &
   FFMPEG_PID=$!
+  FFMPEG_STARTED=$(date +%s)
+  FFMPEG_RETRY_AT=0
+  record_ffmpeg_event started 0 0
   log "ffmpeg pid $FFMPEG_PID -> $APPLIED_ALIAS youtube ingest"
   write_applied
 }
@@ -228,16 +284,31 @@ while sleep 5; do
   if [ "$CNT_DESTINATION_SWITCHING" = on ] && [ -n "$AGENT_PID" ] && ! kill -0 "$AGENT_PID" 2>/dev/null; then
     wait "$AGENT_PID" 2>/dev/null; log "destination agent exited; restarting"; start_agent
   fi
+  # A failed sender must not prevent independent browser health checks.
+  if [ -z "$FFMPEG_PID" ]; then
+    if [ "$now" -ge "$FFMPEG_RETRY_AT" ]; then start_ffmpeg; fi
+    continue
+  fi
   # Cooperative switch: only THIS loop stops its OWN ffmpeg child; browser/audio keep running,
   # so the page (trivia, news, audio) is captured continuously across the encoder restart.
   if [ "$CNT_DESTINATION_SWITCHING" = on ] && [ "$(wanted_alias)" != "$APPLIED_ALIAS" ]; then
     log "destination change $APPLIED_ALIAS -> $(wanted_alias): restarting own ffmpeg only"
+    record_ffmpeg_event destination_change 0 0
     stop_owned "$FFMPEG_PID"; sleep 1; start_ffmpeg; continue
   fi
   if ! kill -0 "$FFMPEG_PID" 2>/dev/null; then
-    RESTARTS=$((RESTARTS + 1)); log "restart ffmpeg exited (#$RESTARTS)"; stop_owned "$FFMPEG_PID"; sleep 2; start_ffmpeg; continue
+    code=0; wait "$FFMPEG_PID" 2>/dev/null || code=$?
+    RESTARTS=$((RESTARTS + 1)); schedule_ffmpeg_retry exited "$code"; continue
   fi
-  if [ -f "$PROGRESS" ] && [ $((now - $(stat -c %Y "$PROGRESS"))) -gt "$STALL_SECONDS" ]; then
-    RESTARTS=$((RESTARTS + 1)); log "restart ffmpeg stalled (#$RESTARTS)"; stop_owned "$FFMPEG_PID"; sleep 2; start_ffmpeg
+  # A startup without any progress is also a fault; allow a longer initial grace.
+  progress_mtime=$(stat -c %Y "$PROGRESS" 2>/dev/null || echo 0)
+  if [ "$progress_mtime" -eq 0 ]; then
+    if [ $((now - FFMPEG_STARTED)) -gt 45 ]; then
+      RESTARTS=$((RESTARTS + 1)); stop_owned "$FFMPEG_PID"; schedule_ffmpeg_retry no_initial_progress -1
+    fi
+  elif [ $((now - progress_mtime)) -gt "$STALL_SECONDS" ]; then
+    RESTARTS=$((RESTARTS + 1)); stop_owned "$FFMPEG_PID"; schedule_ffmpeg_retry stalled -1
+  elif [ $((now - FFMPEG_STARTED)) -ge "$FFMPEG_STABLE_SECONDS" ] && [ "$FFMPEG_FAILURES" -gt 0 ]; then
+    FFMPEG_FAILURES=0; record_ffmpeg_event stable 0 0
   fi
 done
