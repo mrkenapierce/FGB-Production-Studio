@@ -1,0 +1,8 @@
+[Unit]
+Description=EPIC rolling archive retention
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=1s
+Persistent=true
+[Install]
+WantedBy=timers.target

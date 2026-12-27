@@ -1,0 +1,9 @@
+[Unit]
+Description=EPIC rolling archive cleanup V2
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/epic-cleanup-v2.env
+ExecStart=/usr/bin/python3 /opt/epic-cleanup-v2/cleanup.py --hours 3 $MODE
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=280
