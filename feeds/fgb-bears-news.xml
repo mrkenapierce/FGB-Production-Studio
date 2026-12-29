@@ -5,9 +5,39 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 29 Dec 2026 16:46:13 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 22:31:17 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Bears&apos; coach &apos;not happy&apos; after seeing play that led to Kyle Monangai injury</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears&apos; coach &apos;not happy&apos; after seeing play that led to Kyle Monangai injury</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-coach-not-happy-seeing-215218916.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-ac58a7cdea1b0e6651bc</guid>
+      <pubDate>Tue, 29 Dec 2026 21:52:18 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Chicago Bears Sign Matt Milano to Practice Squad</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Sign Matt Milano to Practice Squad</description>
+      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-sign-matt-milano-214427131.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-a8c98faae84e8c440ba8</guid>
+      <pubDate>Tue, 29 Dec 2026 21:44:27 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Monsters Across the Pond: How the Bears are using girls flag football to change lives in the UK</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Monsters Across the Pond: How the Bears are using girls flag football to change lives in the UK</description>
+      <link>https://www.chicagobears.com/news/monsters-across-the-pond-how-the-bears-are-using-girls-flag-football-to-change-lives-in-the-uk</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-565bd7ef80a76357c664</guid>
+      <pubDate>Tue, 29 Dec 2026 19:37:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
 
     <item>
       <title>NFL Week 17 picks and score predictions: Lions stun Bears in NFC North title game, Jets shock Vikings</title>
@@ -17,16 +47,6 @@
       <pubDate>Tue, 29 Dec 2026 16:15:14 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Stock up, stock down: Bears-Packers review</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Stock up, stock down: Bears-Packers review</description>
-      <link>https://sports.yahoo.com/nfl/articles/stock-stock-down-bears-packers-160000823.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-bc2d48ac05b72fd36067</guid>
-      <pubDate>Tue, 29 Dec 2026 16:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
@@ -40,53 +60,33 @@
     </item>
 
     <item>
-      <title>What we learned from Week 16 win | Bears Weekly</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: What we learned from Week 16 win | Bears Weekly</description>
-      <link>https://www.chicagobears.com/audio/what-we-learned-from-week-16-win-bears-weekly</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-0c73bdb421821257def6</guid>
-      <pubDate>Tue, 29 Dec 2026 08:28:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>NFL playoff picture after Week 16: Lions force NFC North title fight against Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: NFL playoff picture after Week 16: Lions force NFC North title fight against Bears</description>
-      <link>https://www.nytimes.com/athletic/7886045/2026/12/29/nfl-playoff-picture-week-16-lions-bears-update/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-9cd0d937145e11972dcf</guid>
-      <pubDate>Tue, 29 Dec 2026 07:33:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
-    </item>
-
-    <item>
-      <title>Bears NFL Power Rankings Week 17: Where Chicago Sits Ahead of Crucial Lions Game</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears NFL Power Rankings Week 17: Where Chicago Sits Ahead of Crucial Lions Game</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-nfl-power-rankings-week-17-where-chicago-crucial-lions-game</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6ead710ed837800ca73a</guid>
-      <pubDate>Tue, 29 Dec 2026 06:26:00 GMT</pubDate>
+      <title>Bears Sign Former All-Pro Bills Linebacker Ahead of Week 17 Showdown vs. Lions</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears Sign Former All-Pro Bills Linebacker Ahead of Week 17 Showdown vs. Lions</description>
+      <link>https://www.si.com/nfl/bears/onsi/bears-sign-former-all-pro-bills-linebacker-week-17-showdown-lions</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d70db5944a7a91fdfd07</guid>
+      <pubDate>Tue, 29 Dec 2026 13:37:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>Bears&apos; Winner-Take-All Showdown vs Lions in Week 17 Could be Decided by Health</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Winner-Take-All Showdown vs Lions in Week 17 Could be Decided by Health</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-winner-take-all-showdown-lions-week-17-decided-health</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-09d293cd32ed2a686974</guid>
-      <pubDate>Tue, 29 Dec 2026 05:25:00 GMT</pubDate>
+      <title>Ben Johnson on Bears-Lions: &apos;There&apos;s an excitement level with a game like this&apos; | Press Conference</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Ben Johnson on Bears-Lions: &apos;There&apos;s an excitement level with a game like this&apos; | Press Conference</description>
+      <link>https://www.chicagobears.com/video/ben-johnson-on-bears-lions-there-s-an-excitement-level-with-a-game-like-this-press-conference</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-054904b84607420b4cd3</guid>
+      <pubDate>Tue, 29 Dec 2026 13:31:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
 
     <item>
-      <title>Chicago Bears up-to-date playoff scenarios</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears up-to-date playoff scenarios</description>
-      <link>https://www.chicagobears.com/news/chicago-bears-playoff-scenarios-standings-2026-wild-card-nfc-north-division</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-39a0398581efa8e67093</guid>
-      <pubDate>Tue, 29 Dec 2026 04:23:00 GMT</pubDate>
+      <title>Bears&apos; Path to NFC&apos;s Top Seed Runs Through Lions, Vikings and One 49ers Upset</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Path to NFC&apos;s Top Seed Runs Through Lions, Vikings and One 49ers Upset</description>
+      <link>https://www.si.com/nfl/bears/onsi/bears-49ers-nfc-top-seed-tiebreaker-scenarios</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-93818bd4cedb4e766256</guid>
+      <pubDate>Tue, 29 Dec 2026 13:30:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
