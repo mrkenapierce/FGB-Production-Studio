@@ -5,18 +5,38 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 30 Dec 2026 17:51:32 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 23:05:12 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Chicago Bears Hot Take: Using an Injury Cart is Actually a Good Thing</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Hot Take: Using an Injury Cart is Actually a Good Thing</description>
-      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-hot-using-injury-173500259.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-18e4637d81f16b4885d8</guid>
-      <pubDate>Wed, 30 Dec 2026 17:35:00 GMT</pubDate>
+      <title>6 OTs on Detroit Lions’ initial injury report vs. Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: 6 OTs on Detroit Lions’ initial injury report vs. Bears</description>
+      <link>https://sports.yahoo.com/nfl/articles/6-ots-detroit-lions-initial-223522489.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-5105b7c58aea914c6299</guid>
+      <pubDate>Wed, 30 Dec 2026 22:35:22 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>NFL fines Packers linebacker over controversial tackle that injured Bears running back</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: NFL fines Packers linebacker over controversial tackle that injured Bears running back</description>
+      <link>https://sports.yahoo.com/nfl/articles/nfl-fines-packers-linebacker-over-215608210.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-d43977ca9f44df849c91</guid>
+      <pubDate>Wed, 30 Dec 2026 21:56:08 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Packers&apos; Zaire Franklin issued fine for tackle that hurt Bears&apos; Kyle Monangai</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Packers&apos; Zaire Franklin issued fine for tackle that hurt Bears&apos; Kyle Monangai</description>
+      <link>https://www.cbssports.com/nfl/news/packers-zaire-franklin-issued-fine-tackle-bears-kyle-monangai/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-1abcfee8ad577b29c0d5</guid>
+      <pubDate>Wed, 30 Dec 2026 20:33:14 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
@@ -30,16 +50,6 @@
     </item>
 
     <item>
-      <title>Micah Parsons explains his decision to not speak to reporters after loss to Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Micah Parsons explains his decision to not speak to reporters after loss to Bears</description>
-      <link>https://sports.yahoo.com/nfl/articles/micah-parsons-explains-decision-not-153719951.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-138b214c15145d08167f</guid>
-      <pubDate>Wed, 30 Dec 2026 15:37:19 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
       <title>How to watch, listen to, stream Bears-Lions Week 17 game</title>
       <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: How to watch, listen to, stream Bears-Lions Week 17 game</description>
       <link>https://www.chicagobears.com/news/how-to-watch-chicago-bears-detroit-lions-2026-week-17-listen-stream-tv-radio-football-online-nfl</link>
@@ -50,43 +60,33 @@
     </item>
 
     <item>
-      <title>Everything Chicago Bears Have to Fear About Detroit Lions in Week 17</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Everything Chicago Bears Have to Fear About Detroit Lions in Week 17</description>
-      <link>https://www.si.com/nfl/bears/onsi/everything-chicago-bears-fear-detroit-lions-week-17</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-8c8ba725406123556fef</guid>
-      <pubDate>Wed, 30 Dec 2026 09:00:00 GMT</pubDate>
+      <title>Why Lions fans are voting for Bears QB Caleb Williams for the Pro Bowl</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: Why Lions fans are voting for Bears QB Caleb Williams for the Pro Bowl</description>
+      <link>https://www.espn.com/nfl/story/_/id/50922344/detroit-lions-fans-vote-caleb-williams-pro-bowl</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-cad4cc051edde41b8e11</guid>
+      <pubDate>Wed, 30 Dec 2026 13:48:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
+    </item>
+
+    <item>
+      <title>The Chicago Bears&apos; Easiest Path to the Super Bowl Might Be as a Wild Card Team</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: The Chicago Bears&apos; Easiest Path to the Super Bowl Might Be as a Wild Card Team</description>
+      <link>https://www.si.com/nfl/bears/onsi/the-chicago-bears-easiest-path-to-the-super-bowl-might-be-as-a-wild-card-team</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-40b62b45da888f6bd1e8</guid>
+      <pubDate>Wed, 30 Dec 2026 13:30:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>Charles &apos;Peanut&apos; Tillman reacts to Packers LB Zaire Franklins Week 16 play against Bears RB Kyle Monangai | &apos;GMFB&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Charles &apos;Peanut&apos; Tillman reacts to Packers LB Zaire Franklins Week 16 play against Bears RB Kyle Monangai | &apos;GMFB&apos;</description>
-      <link>https://www.nfl.com/videos/charles-peanut-tillman-reacts-to-packers-lb-zaire-franklins-week-16-play-against-bears-rb-kyle-monangai-gmfb</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1331bc16c93ca19072cc</guid>
-      <pubDate>Wed, 30 Dec 2026 08:18:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
-    </item>
-
-    <item>
-      <title>Bears Get No Break From Amon-Ra St. Brown&apos;s Broken Rib With NFC North Title on the Line</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears Get No Break From Amon-Ra St. Brown&apos;s Broken Rib With NFC North Title on the Line</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-amon-ra-st-brown-broken-rib-lions</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-2b8894702f31b447c1d6</guid>
-      <pubDate>Wed, 30 Dec 2026 08:01:00 GMT</pubDate>
+      <title>Kyle Monangai Injury Update &amp; More From Bears&apos; Lengthy Wednesday Practice Report</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Kyle Monangai Injury Update &amp; More From Bears&apos; Lengthy Wednesday Practice Report</description>
+      <link>https://www.si.com/nfl/bears/onsi/kyle-monangai-injury-update-more-bears-wednesday-practice-report</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-5990c4782ecfa0fdd927</guid>
+      <pubDate>Wed, 30 Dec 2026 12:52:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Expectations for Lions-Bears rematch in Week 17 | &apos;GMFB&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Expectations for Lions-Bears rematch in Week 17 | &apos;GMFB&apos;</description>
-      <link>https://www.nfl.com/videos/expectations-for-lions-bears-rematch-in-week-17-gmfb</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-1cd68f16f412e9ddc311</guid>
-      <pubDate>Wed, 30 Dec 2026 07:57:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
     </item>
   </channel>
 </rss>
