@@ -5,28 +5,38 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 29 Dec 2026 22:31:17 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 02:59:23 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Bears&apos; coach &apos;not happy&apos; after seeing play that led to Kyle Monangai injury</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears&apos; coach &apos;not happy&apos; after seeing play that led to Kyle Monangai injury</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-coach-not-happy-seeing-215218916.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-ac58a7cdea1b0e6651bc</guid>
-      <pubDate>Tue, 29 Dec 2026 21:52:18 GMT</pubDate>
+      <title>Chicago Bears week 17 power rankings roundup</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears week 17 power rankings roundup</description>
+      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-week-17-power-003915004.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-dee7058b7cdb050b0579</guid>
+      <pubDate>Wed, 30 Dec 2026 00:39:15 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
-      <title>Chicago Bears Sign Matt Milano to Practice Squad</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Chicago Bears Sign Matt Milano to Practice Squad</description>
-      <link>https://sports.yahoo.com/nfl/articles/chicago-bears-sign-matt-milano-214427131.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-a8c98faae84e8c440ba8</guid>
-      <pubDate>Tue, 29 Dec 2026 21:44:27 GMT</pubDate>
+      <title>Bears sign former All-Pro linebacker Matt Milano ahead of playoffs</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears sign former All-Pro linebacker Matt Milano ahead of playoffs</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-sign-former-pro-linebacker-001346041.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-7f2ba5093133a969a445</guid>
+      <pubDate>Wed, 30 Dec 2026 00:13:46 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>5 things that stood out to Bears coach Ben Johnson in Week 16 win</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: 5 things that stood out to Bears coach Ben Johnson in Week 16 win</description>
+      <link>https://www.chicagobears.com/news/5-things-that-stood-out-to-bears-coach-ben-johnson-in-week-16-win-2026</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-ae3728082b80aeba7b00</guid>
+      <pubDate>Tue, 29 Dec 2026 23:40:58 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
 
     <item>
@@ -50,6 +60,26 @@
     </item>
 
     <item>
+      <title>Another Bears Player Thinks Zaire Franklin’s Play With Kyle Monangai Was Dirty</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Another Bears Player Thinks Zaire Franklin’s Play With Kyle Monangai Was Dirty</description>
+      <link>https://www.si.com/nfl/bears/onsi/another-bears-player-thinks-zaire-franklin-s-play-with-kyle-monangai-was-dirty</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-074da47f576691a5bac2</guid>
+      <pubDate>Tue, 29 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Bears&apos; Jonah Jackson Injury Could Force Them to Dig Into Offensive Line Depth vs. Lions</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Jonah Jackson Injury Could Force Them to Dig Into Offensive Line Depth vs. Lions</description>
+      <link>https://www.si.com/nfl/bears/onsi/bears-jonah-jackson-injury-could-force-them-to-dig-into-offensive-line-depth-vs-lions</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-25fbcf6b1cf7e8fda631</guid>
+      <pubDate>Tue, 29 Dec 2026 16:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
       <title>Jahmyr Gibbs injury update: Lions star dealing with hip issue ahead of NFC North clash with Bears</title>
       <description>Football&apos;s Greatest Bears news brief from CBS Sports: Jahmyr Gibbs injury update: Lions star dealing with hip issue ahead of NFC North clash with Bears</description>
       <link>https://www.cbssports.com/nfl/news/jahmyr-gibbs-injury-update-lions-hip-nfc-north-2026/</link>
@@ -57,36 +87,6 @@
       <pubDate>Tue, 29 Dec 2026 15:35:21 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
-    </item>
-
-    <item>
-      <title>Bears Sign Former All-Pro Bills Linebacker Ahead of Week 17 Showdown vs. Lions</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears Sign Former All-Pro Bills Linebacker Ahead of Week 17 Showdown vs. Lions</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-sign-former-all-pro-bills-linebacker-week-17-showdown-lions</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-d70db5944a7a91fdfd07</guid>
-      <pubDate>Tue, 29 Dec 2026 13:37:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Ben Johnson on Bears-Lions: &apos;There&apos;s an excitement level with a game like this&apos; | Press Conference</title>
-      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Ben Johnson on Bears-Lions: &apos;There&apos;s an excitement level with a game like this&apos; | Press Conference</description>
-      <link>https://www.chicagobears.com/video/ben-johnson-on-bears-lions-there-s-an-excitement-level-with-a-game-like-this-press-conference</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-054904b84607420b4cd3</guid>
-      <pubDate>Tue, 29 Dec 2026 13:31:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Bears&apos; Path to NFC&apos;s Top Seed Runs Through Lions, Vikings and One 49ers Upset</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bears&apos; Path to NFC&apos;s Top Seed Runs Through Lions, Vikings and One 49ers Upset</description>
-      <link>https://www.si.com/nfl/bears/onsi/bears-49ers-nfc-top-seed-tiebreaker-scenarios</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-93818bd4cedb4e766256</guid>
-      <pubDate>Tue, 29 Dec 2026 13:30:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
   </channel>
 </rss>
