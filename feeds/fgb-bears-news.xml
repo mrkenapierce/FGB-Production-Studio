@@ -5,9 +5,19 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 30 Dec 2026 02:59:23 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 10:23:42 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title>Lions have had impressive season, but they&apos;re too hurt to beat Bears</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions have had impressive season, but they&apos;re too hurt to beat Bears</description>
+      <link>https://sports.yahoo.com/nfl/articles/lions-had-impressive-season-theyre-100832539.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-abd6adf4d69ffa239707</guid>
+      <pubDate>Wed, 30 Dec 2026 02:08:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
 
     <item>
       <title>Chicago Bears week 17 power rankings roundup</title>
@@ -15,16 +25,6 @@
       <link>https://sports.yahoo.com/nfl/articles/chicago-bears-week-17-power-003915004.html</link>
       <guid isPermaLink="false">footballs-greatest-bears-news-dee7058b7cdb050b0579</guid>
       <pubDate>Wed, 30 Dec 2026 00:39:15 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Bears sign former All-Pro linebacker Matt Milano ahead of playoffs</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears sign former All-Pro linebacker Matt Milano ahead of playoffs</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-sign-former-pro-linebacker-001346041.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-7f2ba5093133a969a445</guid>
-      <pubDate>Wed, 30 Dec 2026 00:13:46 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
