@@ -1,0 +1,44 @@
+name: EPIC thumbnail read-only audit Dec30
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-dec30-thumbnail-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check exact logo file, publisher paths and script signatures
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" 'sudo -n timeout 90 bash -s' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          echo 'THUMBNAIL_FILES'
+          find /opt/epic-power-hour /srv/epic-power-hour -maxdepth 2 -type f \( -iname '*logo*' -o -iname '*thumbnail*.py' -o -iname '*recorder*.py' \) -print 2>/dev/null | while read -r file; do sha256sum "$file"; done
+          echo 'PUBLISHER_UNITS'
+          systemctl list-units --all --no-pager --type=service --type=timer | grep -Ei 'epic.*(hour|publish|noon)' | cut -c1-140 || true
+          echo 'LOGO_CONFIG_ONLY'
+          grep -E '^POWER_HOUR_LOGO_PATH=' /etc/epic-power-hour/power-hour.env || true
+          echo 'SCRIPT_LOGO_REFERENCES'
+          grep -nE 'LOGO_PATH|logo_path|thumbnail\.py|thumbnailUploaded|upload_thumbnail' /opt/epic-power-hour/*py | cut -c1-240 || true
+          echo 'THUMBS_TODAY'
+          find /srv/epic-power-hour -maxdepth 3 -type f -iname '*2026*12*30*.png' -exec sha256sum {} \; || true
+          echo 'CAPTURE_STATUS'
+          docker inspect --format '{{.State.Status}}' epic-cnt-capture
+          
+          REMOTE
