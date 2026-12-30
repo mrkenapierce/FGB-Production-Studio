@@ -1,0 +1,147 @@
+name: Pin official Bears-themed EPIC logo Dec30
+on:
+  push:
+    branches: [epic/noon-dec19-readonly]
+    paths: [.github/workflows/epic-dec30-pin-bears-logo.yml]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified thumbnail logo and repair exact existing video
+        env:
+          DEPLOY_KEY: ${{ secrets.OVH_SSH_KEY || secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$DEPLOY_KEY"
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          host=40.160.144.185
+          ssh-keyscan -t ed25519 -T 8 -H "$host" > "$work/known_hosts" 2>/dev/null
+          test -s "$work/known_hosts"
+          test "$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')" = "SHA256:c5LtvpUTpd6dzoKFjnLxhiiEmlwBi6iKNfM/YNOHLJI"
+          base64 -d ops/epic-noon/approved-bears-logo.webp.b64 > "$work/approved.webp"
+          test "$(sha256sum "$work/approved.webp" | awk '{print $1}')" = "0e81357a5927fb83113ed4abd637759537de547646a60e8199bb01095e8035d8"
+          staged="/tmp/epic-approved-bears-logo-$GITHUB_RUN_ID.webp"
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "$work/approved.webp" "ubuntu@$host:$staged"
+          ssh -o ServerAliveInterval=15 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=12 -o UserKnownHostsFile="$work/known_hosts" -i "$work/key" "ubuntu@$host" "sudo -n timeout 180 bash -s -- '$staged'" <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname -s)" = vps-a13eee97
+          cap=epic-cnt-capture
+          test "$(docker inspect --format '{{.State.Status}}' "$cap")" = running
+          before=$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")
+          encoder=$(docker top "$cap" -eo pid,comm | awk '$2=="ffmpeg"{print $1}' | sort)
+          test -n "$encoder"
+          mkdir /run/lock/epic-thumbnail-brand-pin-20261230-once
+          export EPIC_STAGED_LOGO="$1"
+          set -a
+          source /etc/epic-power-hour/power-hour.env
+          set +a
+          python3 -B - <<'PY'
+          import importlib.util, os, pathlib, hashlib, tempfile, json, urllib.parse
+          from PIL import Image
+          base=pathlib.Path('/opt/epic-power-hour')
+          asset=pathlib.Path(os.environ['EPIC_STAGED_LOGO'])
+          expected='0e81357a5927fb83113ed4abd637759537de547646a60e8199bb01095e8035d8'
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(asset)==expected
+          with Image.open(asset) as im:
+              assert im.size==(1200,630) and im.mode=='RGBA'
+              im.verify()
+          thumb=base/'epic-power-hour-thumbnail.py'
+          old_thumb='f180c5298e892941617462bd2cf56f20974d32aba8e648c47c5fbfb69de31374'
+          assert sha(thumb)==old_thumb
+          pinned=base/'epic-logo-bears-approved.webp'
+          legacy=base/'epic-logo.png'
+          assert sha(legacy)=='b667401f2e9c03df272f0f24cd041a9a39dc1532eeb7900516585e56eb2a564c'
+          src=thumb.read_text()
+          needle='    img = Image.new("RGB", (1280, 720), NAVY)'
+          assert src.count(needle)==1
+          guard='''    # EPIC owner-approved Bears-themed logo: never trust a mutable generic logo.
+              # Verified content hash; if missing/corrupt, use safe navy/orange text fallback.
+              import hashlib
+              approved = Path(__file__).resolve().parent / "epic-logo-bears-approved.webp"
+              try:
+                  verified = hashlib.sha256(approved.read_bytes()).hexdigest() == "0e81357a5927fb83113ed4abd637759537de547646a60e8199bb01095e8035d8"
+              except OSError:
+                  verified = False
+              logo_path = approved if verified else None
+          '''
+          patch=src.replace(needle,guard+needle)
+          compile(patch,str(thumb),'exec')
+          def atomic(p,data,mode=0o644):
+              temp=p.with_name(p.name+'.tmp-'+str(os.getpid()))
+              with temp.open('xb') as f:
+                  f.write(data);f.flush();os.fsync(f.fileno())
+              os.chmod(temp,mode);os.replace(temp,p)
+          backup=base/'thumbnail-backup-20261230'
+          backup.mkdir(exist_ok=False)
+          atomic(backup/'original-thumbnail.py',thumb.read_bytes())
+          atomic(backup/'original-logo.png',legacy.read_bytes())
+          atomic(pinned,asset.read_bytes())
+          # Also update the legacy path (converted to PNG), used by other existing tooling.
+          from io import BytesIO
+          with Image.open(pinned) as im:
+              buf=BytesIO();im.save(buf,format='PNG')
+          atomic(legacy,buf.getvalue())
+          atomic(thumb,patch.encode())
+          def load(name,path):
+              spec=importlib.util.spec_from_file_location(name,path);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
+          try:
+              mod=load('thumb',thumb)
+              with tempfile.TemporaryDirectory() as td:
+                  td=pathlib.Path(td)
+                  wrong=td/'wrong.png';Image.new('RGBA',(1200,630),(180,130,0,255)).save(wrong)
+                  good=mod.generate_thumbnail(td/'approved.png','2026-12-30',[],pinned)
+                  bad=mod.generate_thumbnail(td/'guard.png','2026-12-30',[],wrong)
+                  assert good.read_bytes()==bad.read_bytes()
+                  with Image.open(good) as im: assert im.size==(1280,720)
+                  print('BRAND_GUARD_TEST_PASSED=true', flush=True)
+          except Exception:
+              atomic(thumb,(backup/'original-thumbnail.py').read_bytes())
+              atomic(legacy,(backup/'original-logo.png').read_bytes())
+              raise
+          print('PERMANENT_APPROVED_LOGO_PINNED_SHA256='+sha(pinned),flush=True)
+          print('THUMBNAIL_SCRIPT_SHA256='+sha(thumb),flush=True)
+          # Repair this exact existing ID; never invoke process_recording, upload video, or change any state.
+          rec=load('rec',base/'epic-power-hour-recorder.py')
+          seg='20261230T120000-0600';vid='DnAcPoCrnwI'
+          state_path=pathlib.Path('/srv/epic-power-hour/state')/(seg+'.json')
+          try:
+              state=json.loads(state_path.read_text())
+              if state.get('videoId')!=vid:
+                  print('CURRENT_THUMBNAIL_SKIPPED_STATE_ID_MISMATCH');raise SystemExit(0)
+              api=os.environ.get('POWER_HOUR_API_URL','https://epiccontentcreatorgrants.org/api/public/fgbears/archive')
+              assert api.startswith('https://epiccontentcreatorgrants.org/')
+              tok=rec.api_post(api,{'action':'power_hour_token','segmentId':seg},dict(os.environ))
+              if tok.get('ok') is not True or tok.get('channelId')!=rec.TARGET_CHANNEL_ID or not tok.get('accessToken'):
+                  print('CURRENT_THUMBNAIL_SKIPPED_CHANNEL_TOKEN');raise SystemExit(0)
+              token=tok['accessToken']
+              status,_,body=rec.http_call('https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id='+vid,'GET',{'authorization':'Bearer '+token})
+              if status!=200:
+                  print('CURRENT_THUMBNAIL_LOOKUP_HTTP='+str(status));raise SystemExit(0)
+              items=json.loads(body).get('items',[])
+              if len(items)!=1 or items[0].get('id')!=vid or items[0].get('snippet',{}).get('channelId')!=rec.TARGET_CHANNEL_ID:
+                  print('CURRENT_THUMBNAIL_SKIP_VIDEO_CHANNEL_MISMATCH');raise SystemExit(0)
+              print('CURRENT_VIDEO_ID_AND_CHANNEL_VERIFIED=true',flush=True)
+              with tempfile.TemporaryDirectory() as td:
+                  out=mod.generate_thumbnail(pathlib.Path(td)/'today.png','2026-12-30',[],pinned)
+                  data=out.read_bytes()
+                  code,_,reply=rec.http_call('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId='+vid+'&uploadType=media','POST',{'authorization':'Bearer '+token,'content-type':'image/png','content-length':str(len(data))},data,60)
+                  print('CURRENT_THUMBNAIL_YOUTUBE_HTTP='+str(code),flush=True)
+                  if code in (200,201): print('CURRENT_THUMBNAIL_ACCEPTED=true',flush=True)
+          except SystemExit: raise
+          except Exception as exc:
+              print('CURRENT_THUMBNAIL_NOT_CONFIRMED_ERROR_TYPE='+type(exc).__name__,flush=True)
+          
+          PY
+          test "$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$cap")" = "$before"
+          test "$(docker top "$cap" -eo pid,comm | awk '$2=="ffmpeg"{print $1}' | sort)" = "$encoder"
+          echo CAPTURE_AND_ENCODER_UNCHANGED=true
+          REMOTE
