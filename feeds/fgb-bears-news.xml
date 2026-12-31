@@ -5,16 +5,26 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 31 Dec 2026 03:40:31 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 11:34:12 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Bears have four 2027 Pro Bowlers in Williams, Simmons, Wright, Thuney</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears have four 2027 Pro Bowlers in Williams, Simmons, Wright, Thuney</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-four-2027-pro-bowlers-031827949.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-761a2f0d41b0c08ad95d</guid>
-      <pubDate>Thu, 31 Dec 2026 03:18:27 GMT</pubDate>
+      <title>The Bear’s Den: Four Bears elected to the Pro-Bowl, plus much more</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: The Bear’s Den: Four Bears elected to the Pro-Bowl, plus much more</description>
+      <link>https://sports.yahoo.com/nfl/articles/bear-den-four-bears-elected-110000272.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-3b8c0d3e893a05a0db5a</guid>
+      <pubDate>Thu, 31 Dec 2026 11:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>NFL Week 17 picks: Rams stay alive in playoff chase; Bears beat Lions</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: NFL Week 17 picks: Rams stay alive in playoff chase; Bears beat Lions</description>
+      <link>https://sports.yahoo.com/nfl/articles/nfl-week-17-picks-rams-110000024.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-6548ab5dfffdee20d1d4</guid>
+      <pubDate>Thu, 31 Dec 2026 11:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
@@ -27,16 +37,6 @@
       <pubDate>Thu, 31 Dec 2026 03:00:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Packers-Bears averaged 30.3 million in early Christmas window</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Packers-Bears averaged 30.3 million in early Christmas window</description>
-      <link>https://sports.yahoo.com/nfl/articles/packers-bears-averaged-30-3-022257216.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-8feeba26705d0cc93e16</guid>
-      <pubDate>Thu, 31 Dec 2026 02:22:57 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
@@ -60,6 +60,16 @@
     </item>
 
     <item>
+      <title>How Caleb Williams&apos; Pro Bowl nod could benefit Lions, complicate Bears&apos; cap</title>
+      <description>Football&apos;s Greatest Bears news brief from ESPN: How Caleb Williams&apos; Pro Bowl nod could benefit Lions, complicate Bears&apos; cap</description>
+      <link>https://www.espn.com/nfl/story/_/id/50922344/detroit-lions-fans-vote-caleb-williams-pro-bowl</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-cad4cc051edde41b8e11</guid>
+      <pubDate>Wed, 30 Dec 2026 19:23:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
+    </item>
+
+    <item>
       <title>Bears&apos; Clark Phillips: Limited in return to practice</title>
       <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears&apos; Clark Phillips: Limited in return to practice</description>
       <link>https://www.cbssports.com/fantasy/football/news/bears-clark-phillips-limited-in-return-to-practice/</link>
@@ -77,16 +87,6 @@
       <pubDate>Wed, 30 Dec 2026 16:34:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
-      <title>Bucky Brooks provides his assessment of the Lions vs. Bears Week 17 matchup | &apos;The NFL Report&apos;</title>
-      <description>Football&apos;s Greatest Bears news brief from NFL.com: Bucky Brooks provides his assessment of the Lions vs. Bears Week 17 matchup | &apos;The NFL Report&apos;</description>
-      <link>https://www.nfl.com/videos/bucky-brooks-provides-his-assessment-of-the-lions-vs-bears-week-17-matchup-the-nfl-report</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-c3dfef7c442b1302eecd</guid>
-      <pubDate>Wed, 30 Dec 2026 16:22:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nfl.com/teams/chicago-bears/">NFL.com</source>
     </item>
   </channel>
 </rss>
