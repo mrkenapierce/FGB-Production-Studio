@@ -5,19 +5,9 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 01 Jan 2027 00:05:41 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 06:42:08 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
-
-    <item>
-      <title>Lions RB Jahmyr Gibbs is reportedly &apos;day-to-day&apos; with ankle injury ahead of clash with Bears for NFC North title</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions RB Jahmyr Gibbs is reportedly &apos;day-to-day&apos; with ankle injury ahead of clash with Bears for NFC North title</description>
-      <link>https://sports.yahoo.com/nfl/breaking-news/article/lions-rb-jahmyr-gibbs-is-reportedly-day-to-day-with-ankle-injury-ahead-of-clash-with-bears-for-nfc-north-title-230416098.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-883cb732775744758af1</guid>
-      <pubDate>Thu, 31 Dec 2026 23:04:16 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
 
     <item>
       <title>Bears embracing opportunity to capture NFC North in battle with Lions</title>
@@ -30,16 +20,6 @@
     </item>
 
     <item>
-      <title>Lions, Bears Week 17 injury report: Jahmyr Gibbs misses practice on Thursday</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions, Bears Week 17 injury report: Jahmyr Gibbs misses practice on Thursday</description>
-      <link>https://sports.yahoo.com/nfl/articles/lions-bears-week-17-injury-222218395.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-6dedd1d622f50e129f4a</guid>
-      <pubDate>Thu, 31 Dec 2026 22:22:18 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
       <title>Bears WR Rome Odunze honored as 2026 Jeff Dickerson Good Guy Award recipient</title>
       <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Bears WR Rome Odunze honored as 2026 Jeff Dickerson Good Guy Award recipient</description>
       <link>https://www.chicagobears.com/news/bears-wr-rome-odunze-honored-as-2026-jeff-dickerson-good-guy-award-recipient</link>
@@ -47,6 +27,26 @@
       <pubDate>Thu, 31 Dec 2026 21:56:13 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
+      <title>Packers’ Zaire Franklin Sends Direct Message to Bears’ Kyle Monangai</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Packers’ Zaire Franklin Sends Direct Message to Bears’ Kyle Monangai</description>
+      <link>https://sports.yahoo.com/nfl/articles/packers-zaire-franklin-sends-direct-034147879.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-8b4bb44dc2a6cbde36f5</guid>
+      <pubDate>Thu, 31 Dec 2026 19:40:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Bears Suffer Another Setback With Latest Injury News Before Lions Game</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears Suffer Another Setback With Latest Injury News Before Lions Game</description>
+      <link>https://sports.yahoo.com/nfl/articles/bears-suffer-another-setback-latest-020646382.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-5e96d5f3128051024b03</guid>
+      <pubDate>Thu, 31 Dec 2026 18:06:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
 
     <item>
