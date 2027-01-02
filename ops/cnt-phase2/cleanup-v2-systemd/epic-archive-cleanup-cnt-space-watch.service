@@ -1,0 +1,5 @@
+[Unit]
+Description=Check CNT free disk space (emergency cleanup only below 5000 MiB)
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/epic-archive-cleanup/cnt-space-watch.py
