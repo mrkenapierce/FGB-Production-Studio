@@ -5,7 +5,7 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 02 Jan 2027 02:19:48 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 09:25:24 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
@@ -20,11 +20,11 @@
     </item>
 
     <item>
-      <title>Football 301 on NFC North showdown: Here&apos;s what will ultimately decide Lions-Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Football 301 on NFC North showdown: Here&apos;s what will ultimately decide Lions-Bears</description>
-      <link>https://sports.yahoo.com/nfl/article/football-301-on-nfc-north-showdown-heres-what-will-ultimately-decide-lions-bears-231437692.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-cebc9710c479712466af</guid>
-      <pubDate>Fri, 01 Jan 2027 23:14:37 GMT</pubDate>
+      <title>Lions-Bears preview: NFC North title game could turn into war of attrition</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions-Bears preview: NFC North title game could turn into war of attrition</description>
+      <link>https://sports.yahoo.com/nfl/articles/lions-bears-preview-nfc-north-072937025.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-347dcab606d12c4e822c</guid>
+      <pubDate>Fri, 01 Jan 2027 23:29:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
     </item>
@@ -50,6 +50,16 @@
     </item>
 
     <item>
+      <title>Chicago Bears up-to-date playoff scenarios</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Chicago Bears up-to-date playoff scenarios</description>
+      <link>https://www.chicagobears.com/news/chicago-bears-playoff-scenarios-standings-2026-wild-card-nfc-north-division</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-39a0398581efa8e67093</guid>
+      <pubDate>Fri, 01 Jan 2027 16:23:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
+    </item>
+
+    <item>
       <title>Bold Predictions For the Bears Week 17 Winner-Take-All Matchup Against the Lions</title>
       <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bold Predictions For the Bears Week 17 Winner-Take-All Matchup Against the Lions</description>
       <link>https://www.si.com/nfl/bears/onsi/bold-predictions-matchups-week-17-bears-lions</link>
@@ -60,33 +70,23 @@
     </item>
 
     <item>
-      <title>The Surprising Unit That Could be the Driving Force to a Bears Super Bowl Run</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: The Surprising Unit That Could be the Driving Force to a Bears Super Bowl Run</description>
-      <link>https://www.si.com/nfl/bears/onsi/the-surprising-unit-that-could-be-the-driving-force-to-a-bears-super-bowl-run</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-b464c21372b6e7124ba6</guid>
-      <pubDate>Fri, 01 Jan 2027 14:00:00 GMT</pubDate>
+      <title>Darnell Wright and Bears Offensive Line Always Seem to Answer the Bell</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Darnell Wright and Bears Offensive Line Always Seem to Answer the Bell</description>
+      <link>https://www.si.com/nfl/bears/onsi/darnell-wright-and-bears-offensive-line-always-seem-to-answer-the-bell</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-3833d446835b124ffe66</guid>
+      <pubDate>Fri, 01 Jan 2027 13:13:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
     </item>
 
     <item>
-      <title>Lions RB Gibbs will play, safeties Branch, Joseph ruled out vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Lions RB Gibbs will play, safeties Branch, Joseph ruled out vs. Bears</description>
-      <link>https://www.espn.com/nfl/story/_/id/50939357/lions-rb-jahmyr-gibbs-good-go-vs-bears-says-campbell</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-ed226b66c9baee8303c3</guid>
-      <pubDate>Fri, 01 Jan 2027 10:39:00 GMT</pubDate>
+      <title>Video: The Chicago Bears wide receivers are a bunch of ‘a** kickers’</title>
+      <description>Football&apos;s Greatest Bears news brief from The Athletic: Video: The Chicago Bears wide receivers are a bunch of ‘a** kickers’</description>
+      <link>https://www.nytimes.com/athletic/video/BPtR6JtB4Jon3dI/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bf901321a34281bf9e07</guid>
+      <pubDate>Fri, 01 Jan 2027 11:44:00 GMT</pubDate>
       <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
-    </item>
-
-    <item>
-      <title>Bears rookie TE Sam Roush out rest of regular season with lacerated kidney</title>
-      <description>Football&apos;s Greatest Bears news brief from ESPN: Bears rookie TE Sam Roush out rest of regular season with lacerated kidney</description>
-      <link>https://www.espn.com/nfl/story/_/id/50939292/lacerated-kidney-knocks-bears-rookie-te-roush-season</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-f8e28496acc09357c728</guid>
-      <pubDate>Fri, 01 Jan 2027 10:25:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.espn.com/nfl/team/_/name/chi/chicago-bears">ESPN</source>
+      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
   </channel>
 </rss>
