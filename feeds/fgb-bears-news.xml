@@ -5,48 +5,78 @@
     <link>https://www.youtube.com/@FootballsGreatestBears</link>
     <description>Current Chicago Bears headlines from approved sources for Football&apos;s Greatest Bears live programming.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 02 Jan 2027 09:25:24 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 16:28:37 GMT</lastBuildDate>
     <ttl>5</ttl>
     <atom:link href="https://raw.githubusercontent.com/mrkenapierce/FGB-Production-Studio/main/feeds/fgb-bears-news.xml" rel="self" type="application/rss+xml" />
 
     <item>
-      <title>Bears vs. Lions: How to Watch, Odds, Previews, Milestones and More</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Bears vs. Lions: How to Watch, Odds, Previews, Milestones and More</description>
-      <link>https://sports.yahoo.com/nfl/articles/bears-vs-lions-watch-odds-010000870.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-52d9280fea978cc71253</guid>
-      <pubDate>Sat, 02 Jan 2027 01:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Lions-Bears preview: NFC North title game could turn into war of attrition</title>
-      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions-Bears preview: NFC North title game could turn into war of attrition</description>
-      <link>https://sports.yahoo.com/nfl/articles/lions-bears-preview-nfc-north-072937025.html</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-347dcab606d12c4e822c</guid>
-      <pubDate>Fri, 01 Jan 2027 23:29:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
-    </item>
-
-    <item>
-      <title>Bears TE Sam Roush played with lacerated kidney vs. Packers in Week 16, placed on injured reserve</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Bears TE Sam Roush played with lacerated kidney vs. Packers in Week 16, placed on injured reserve</description>
-      <link>https://www.cbssports.com/nfl/news/bears-te-sam-roush-lacerated-kidney-packers-week-16-injured-reserve/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-bfb705ce34ea529a09a9</guid>
-      <pubDate>Fri, 01 Jan 2027 20:10:52 GMT</pubDate>
+      <title>NFL Week 17 picks: Experts split on big Lions vs. Bears matchup, and Vikings at Jets</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: NFL Week 17 picks: Experts split on big Lions vs. Bears matchup, and Vikings at Jets</description>
+      <link>https://www.cbssports.com/nfl/news/nfl-week-17-picks-experts-predictions-odds-ravens-at-bengals-tnf-lions-vs-bears/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-edca9a64290be4f9b838</guid>
+      <pubDate>Sat, 02 Jan 2027 16:18:06 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
     </item>
 
     <item>
-      <title>Lions coach Dan Campbell says Jahmyr Gibbs is &apos;good to go&apos; for NFC North showdown vs. Bears</title>
-      <description>Football&apos;s Greatest Bears news brief from CBS Sports: Lions coach Dan Campbell says Jahmyr Gibbs is &apos;good to go&apos; for NFC North showdown vs. Bears</description>
-      <link>https://www.cbssports.com/nfl/news/lions-coach-dan-campbell-jahmyr-gibbs-good-to-go-nfc-north-bears/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-398af1b387c468e82a53</guid>
-      <pubDate>Fri, 01 Jan 2027 19:13:22 GMT</pubDate>
+      <title>Detroit Lions vs Chicago Bears preview: 3 key stats</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Detroit Lions vs Chicago Bears preview: 3 key stats</description>
+      <link>https://sports.yahoo.com/nfl/articles/detroit-lions-vs-chicago-bears-143000827.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-3446af95d132e81c4a9a</guid>
+      <pubDate>Sat, 02 Jan 2027 14:30:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>NFL Week 17 last-minute picks: Bears win NFC North title, Titans upset Steelers</title>
+      <description>Football&apos;s Greatest Bears news brief from CBS Sports: NFL Week 17 last-minute picks: Bears win NFC North title, Titans upset Steelers</description>
+      <link>https://www.cbssports.com/nfl/news/nfl-week-17-last-minute-picks-bears-win-nfc-north-title-titans-upset-steelers/</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-5d1f2fba0b0dfb364de9</guid>
+      <pubDate>Sat, 02 Jan 2027 13:59:21 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.cbssports.com/nfl/teams/CHI/chicago-bears/">CBS Sports</source>
+    </item>
+
+    <item>
+      <title>Lions vs. Bears Week 17 preview: Madden 27 simulation</title>
+      <description>Football&apos;s Greatest Bears news brief from Yahoo Sports: Lions vs. Bears Week 17 preview: Madden 27 simulation</description>
+      <link>https://sports.yahoo.com/fantasy/articles/lions-vs-bears-week-17-130049298.html</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-7830d20c8a2f6c2f0910</guid>
+      <pubDate>Sat, 02 Jan 2027 13:00:49 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://sports.yahoo.com/nfl/teams/chicago/">Yahoo Sports</source>
+    </item>
+
+    <item>
+      <title>Data Shows Unsurprising Fact About Bears&apos; Injury Woes as Compared to Rest of NFL</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Data Shows Unsurprising Fact About Bears&apos; Injury Woes as Compared to Rest of NFL</description>
+      <link>https://www.si.com/nfl/bears/onsi/data-shows-unsurprising-fact-bears-injury-woes-compared-rest-nfl</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-f31e8a56f28c1b9f8ee6</guid>
+      <pubDate>Sat, 02 Jan 2027 07:06:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Chicago Bears and Detroit Lions: Who Wins and Why for Week 17</title>
+      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Chicago Bears and Detroit Lions: Who Wins and Why for Week 17</description>
+      <link>https://www.si.com/nfl/bears/onsi/chicago-bears-detroit-lions-who-wins-why-week-17</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-33ff3a89228f1be8fa29</guid>
+      <pubDate>Sat, 02 Jan 2027 05:00:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
+    </item>
+
+    <item>
+      <title>Game Preview: Lions vs. Bears | 2026 Week 17</title>
+      <description>Football&apos;s Greatest Bears news brief from ChicagoBears.com: Game Preview: Lions vs. Bears | 2026 Week 17</description>
+      <link>https://www.chicagobears.com/news/game-preview-lions-vs-bears-2026-week-17</link>
+      <guid isPermaLink="false">footballs-greatest-bears-news-bf9b6a114e2f4118370c</guid>
+      <pubDate>Sat, 02 Jan 2027 03:37:00 GMT</pubDate>
+      <category>normal</category>
+      <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
     </item>
 
     <item>
@@ -57,36 +87,6 @@
       <pubDate>Fri, 01 Jan 2027 16:23:00 GMT</pubDate>
       <category>normal</category>
       <source url="https://www.chicagobears.com/">ChicagoBears.com</source>
-    </item>
-
-    <item>
-      <title>Bold Predictions For the Bears Week 17 Winner-Take-All Matchup Against the Lions</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Bold Predictions For the Bears Week 17 Winner-Take-All Matchup Against the Lions</description>
-      <link>https://www.si.com/nfl/bears/onsi/bold-predictions-matchups-week-17-bears-lions</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-218f5c38f9548dde8795</guid>
-      <pubDate>Fri, 01 Jan 2027 15:00:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Darnell Wright and Bears Offensive Line Always Seem to Answer the Bell</title>
-      <description>Football&apos;s Greatest Bears news brief from Sports Illustrated: Darnell Wright and Bears Offensive Line Always Seem to Answer the Bell</description>
-      <link>https://www.si.com/nfl/bears/onsi/darnell-wright-and-bears-offensive-line-always-seem-to-answer-the-bell</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-3833d446835b124ffe66</guid>
-      <pubDate>Fri, 01 Jan 2027 13:13:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.si.com/nfl/bears/">Sports Illustrated</source>
-    </item>
-
-    <item>
-      <title>Video: The Chicago Bears wide receivers are a bunch of ‘a** kickers’</title>
-      <description>Football&apos;s Greatest Bears news brief from The Athletic: Video: The Chicago Bears wide receivers are a bunch of ‘a** kickers’</description>
-      <link>https://www.nytimes.com/athletic/video/BPtR6JtB4Jon3dI/</link>
-      <guid isPermaLink="false">footballs-greatest-bears-news-bf901321a34281bf9e07</guid>
-      <pubDate>Fri, 01 Jan 2027 11:44:00 GMT</pubDate>
-      <category>normal</category>
-      <source url="https://www.nytimes.com/athletic/nfl/team/bears/">The Athletic</source>
     </item>
   </channel>
 </rss>
